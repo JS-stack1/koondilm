@@ -1,0 +1,96 @@
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1826);--ink:light-dark(#10233a,#eaf2fb);--vaikne:light-dark(#53657a,#a3b6ca);--joon:light-dark(#d9e2ec,#24384e);--pind:light-dark(#eef5fc,#14263a);--sinine:light-dark(#1766b5,#6cb2f5);--riba:light-dark(#bcdaf6,#23507c);--vihm:light-dark(#0e7fa8,#58c4e8);--kollane:#ffc52e;--hea:light-dark(#157a4a,#54cf94);--kesk:light-dark(#8f5f00,#f0b84a);--halb:light-dark(#b3361f,#ff8f78);--v-kylm:light-dark(#8cc0f0,#1f5f9e);--v-soe:light-dark(#ffb268,#a3530f);--v-tuul:light-dark(#b9a3ea,#5f45a8);--v-pilv:light-dark(#c3ccd6,#48586a);--v-sadu:light-dark(#6cc6ea,#0f6c94)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.sisu{width:100%;max-width:1120px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;border:0;border-radius:10px;padding:0 14px;background:var(--pind)}
+:focus-visible{outline:3px solid var(--kollane);outline-offset:2px}
+a{color:var(--sinine)}
+h1,h2,h3,p{margin:0}
+h2{font-size:26px;line-height:1.15}
+h3{font-size:18px}
+/* taevas */
+header{position:relative;color:#fff;background:#1766b5;min-height:400px;padding-top:env(safe-area-inset-top);overflow:hidden}
+#maastik{position:absolute;inset:0;width:100%;height:100%}
+header .sisu{position:relative;padding-top:16px}
+#otsing{display:flex;gap:8px}
+#otsi{flex:1;min-height:44px;font-size:16px;border:0;border-radius:10px;padding:0 14px;background:#fff;color:#10233a}
+#otsi::placeholder{color:#53657a}
+header button{background:#0b3a6b;color:#fff}
+#tulemused{position:absolute;z-index:3;left:16px;right:16px;margin-top:6px;background:var(--bg);color:var(--ink);border-radius:12px;padding:6px;box-shadow:0 8px 30px #0006}
+#tulemused button{display:block;width:100%;text-align:left;background:none;color:inherit;padding:8px 12px}
+#tulemused button:hover{background:var(--pind)}
+#tulemused small{color:var(--vaikne)}
+#lemmikud{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+#lemmikud button{flex:none;min-height:44px}
+#lemmikud [aria-current=true]{background:#fff;color:#0b3a6b}
+#praegu{padding:8px 0 120px;text-shadow:0 1px 10px #0005}
+#praegu h1{font-size:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#praegu .suur{font-size:84px;font-weight:300;line-height:1.05;letter-spacing:-3px}
+#praegu .lause{font-size:19px;max-width:46ch}#praegu #lemmik{font-size:15px;font-weight:500}
+#praegu .vaike{font-size:15px}
+/* päevad */
+main{padding-bottom:40px}
+#teade{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--pind)}
+#paevad{display:flex;gap:6px;overflow-x:auto;padding:16px 0 10px;scrollbar-width:thin}
+#paevad button{flex:0 0 84px;padding:10px 4px;display:grid;justify-items:center;gap:2px;line-height:1.25;font-size:14px}
+#paevad button svg{width:38px;height:38px}
+#paevad b{font-size:18px}
+#paevad [aria-pressed=true]{background:#1766b5;color:#fff}
+#paevad .mm{color:var(--vihm)}#paevad [aria-pressed=true] .mm{color:#fff}
+#paevad .uldine{background:none;box-shadow:inset 0 0 0 1px var(--joon)}
+#paevad .uldine[aria-pressed=true]{background:#1766b5}
+section{margin-top:18px}
+#paevad{margin-top:0}
+.pea{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline}
+.kindlus{font-weight:600}
+.kindlus::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-right:6px}
+.k3{color:var(--hea)}.k2{color:var(--kesk)}.k1{color:var(--halb)}
+.k2::before{background:linear-gradient(90deg,currentColor 50%,transparent 50%);box-shadow:inset 0 0 0 2px currentColor}
+.k1::before{background:none;box-shadow:inset 0 0 0 2px currentColor}
+.selgitus{color:var(--vaikne);max-width:70ch;margin-top:4px}
+.osad{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.osad div{background:var(--pind);border-radius:12px;padding:12px}
+.osad svg{width:44px;height:44px;display:block}
+.osad b{font-size:22px;display:block}
+.osad span{display:block;font-size:15px}
+#graafik{width:100%;height:230px;display:block;margin-top:8px;touch-action:pan-y}
+#graafik text{font-size:13px;fill:var(--vaikne)}
+.tunnid{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}
+.tunnid th{font-size:13px;font-weight:500;color:var(--vaikne);text-align:left;padding:6px 4px;border-bottom:1px solid var(--joon)}
+.tunnid td{padding:4px;border-bottom:1px solid var(--joon);white-space:nowrap}
+.tunnid svg{width:30px;height:30px;vertical-align:middle}
+.tunnid b{font-size:18px}
+.tunnid small{color:var(--vaikne);font-size:13px}
+.tunnid .noku{display:inline-block;width:1.1em;text-align:center}
+.tunnid .praegune{background:var(--pind)}
+.tunnid td{border-left:2px solid var(--bg)}.tunnid .hype{font-size:12px;margin-left:4px}
+.tunnid .vihm{color:inherit}
+.muutused{margin:8px 0;padding-left:20px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--vaikne)}
+.legend i{display:inline-block;width:54px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--joon)}
+.lT{background:linear-gradient(90deg,var(--v-kylm),transparent,var(--v-soe))}.lW{background:linear-gradient(90deg,transparent,var(--v-tuul))}.lP{background:linear-gradient(90deg,transparent,var(--v-sadu))}
+.vihm{color:var(--vihm);font-weight:600}
+details{border-top:1px solid var(--joon)}
+summary{min-height:52px;display:flex;align-items:center;font-size:18px;font-weight:600;cursor:pointer}
+summary::after{content:"+";margin-left:auto;font-size:26px;font-weight:300}
+details[open] summary::after{content:"–"}
+.valik{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.valik [aria-pressed=true]{background:#1766b5;color:#fff}
+.scroll{overflow-x:auto}
+.vordlus{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+.vordlus th,.vordlus td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--joon);white-space:nowrap}
+.vordlus th{font-size:13px;font-weight:500;color:var(--vaikne)}
+.vordlus :first-child{text-align:left}
+.vordlus .v{text-align:center;padding:8px 3px;min-width:29px}
+.vordlus :first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.vordlus thead,.vordlus tbody,.vordlus tr{position:static}
+.vordlus .koond td{font-weight:700;border-bottom:2px solid var(--vaikne)}
+details p,details ul{max-width:70ch;margin:0 0 12px}
+footer{margin-top:28px;font-size:14px;color:var(--vaikne)}
+@media(max-width:640px){
+ #otsing button{padding:0 10px}
+.tunnid .lai{display:none}
+ h2{font-size:23px}
+}

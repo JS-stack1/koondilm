@@ -1,0 +1,47 @@
+name: Koondilm
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */3 * * *" # iga 3 tunni järel
+  workflow_dispatch:
+
+permissions:
+  contents: write # mõõtmiste salvestamine
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  avalda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Kogu AEMETi mõõtmised
+        id: kogu
+        continue-on-error: true
+        env:
+          AEMET_KEY: ${{ secrets.AEMET_KEY }}
+        run: python3 koguja.py
+      - name: Salvesta mõõtmised
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add andmed
+          git diff --cached --quiet || (git commit -q -m "Uued mõõtmised" && git pull -q --rebase && git push -q)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: rakendus
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Anna teada, kui AEMET ei vastanud
+        if: steps.kogu.outcome == 'failure'
+        run: exit 1

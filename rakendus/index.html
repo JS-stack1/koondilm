@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<title>Koondilm</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Koondilm">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1766b5">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikoon-180.png">
+<link rel="icon" href="ikoon-192.png">
+<link rel="stylesheet" href="stiil.css">
+</head>
+<body>
+<header id="taevas">
+  <svg id="maastik" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="sisu">
+    <form id="otsing" role="search">
+      <input id="otsi" type="search" autocomplete="off" placeholder="Otsi kohta või kleebi koordinaadid" aria-label="Otsi kohta">
+      <button type="button" id="gps">Minu asukoht</button>
+    </form>
+    <div id="tulemused" hidden></div>
+    <nav id="lemmikud" aria-label="Lemmikud"></nav>
+    <div id="praegu" aria-live="polite"><h1 id="koht">Laen…</h1><p id="olek"></p></div>
+  </div>
+</header>
+<main class="sisu">
+  <p id="teade" role="status" hidden></p>
+  <section id="paevad" aria-label="Päevad"></section>
+  <section id="paev"></section>
+  <section id="allikad"></section>
+  <footer id="jalus">
+    Prognoosid: <a href="https://open-meteo.com/">Open-Meteo.com</a> (ECMWF, DWD, Météo-France, NOAA, Met Office, Kanada ilmateenistus).
+    Mõõtmised: <a href="https://meteostat.net/">Meteostat</a>. Eesti mõõtmised: <a href="https://www.ilmateenistus.ee/">Keskkonnaagentuur</a>. Lõuna-Hispaania mõõtmised: © <a href="https://www.aemet.es/">AEMET</a><span id="aemetaeg"></span> ja Junta de Andalucía (RIA). Koondprognoos on arvutatud muu hulgas AEMETi andmetest, AEMET ei ole selle lehega seotud. Open-Meteo ja Meteostat: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; koondprognoos on nendest arvutatud.
+  </footer>
+</main>
+<script src="jaamad.js"></script>
+<script src="aemet.js"></script>
+<script src="arvutus.js"></script>
+<script src="leht.js"></script>
+</body>
+</html>
