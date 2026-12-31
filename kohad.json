@@ -1,0 +1,10 @@
+[
+  { "nimi": "Estepona", "lat": 36.46, "lon": -5.05 },
+  { "nimi": "Marbella", "lat": 36.51, "lon": -4.89 },
+  { "nimi": "Sotogrande", "lat": 36.29, "lon": -5.29 },
+  { "nimi": "Fuengirola", "lat": 36.54, "lon": -4.62 },
+  { "nimi": "Málaga", "lat": 36.72, "lon": -4.42 },
+  { "nimi": "Tallinn", "lat": 59.44, "lon": 24.75 },
+  { "nimi": "Tartu", "lat": 58.38, "lon": 26.73 },
+  { "nimi": "Pärnu", "lat": 58.39, "lon": 24.5 }
+]

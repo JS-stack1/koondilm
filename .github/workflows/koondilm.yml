@@ -18,7 +18,7 @@ concurrency:
 jobs:
   avalda:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,6 +30,10 @@ jobs:
         env:
           AEMET_KEY: ${{ secrets.AEMET_KEY }}
         run: python3 koguja.py
+      - name: Arvuta allikate täpsus
+        id: arvuta
+        continue-on-error: true
+        run: node arvuta.mjs
       - name: Salvesta mõõtmised
         run: |
           git config user.name "github-actions[bot]"
@@ -42,6 +46,6 @@ jobs:
           path: rakendus
       - id: deployment
         uses: actions/deploy-pages@v4
-      - name: Anna teada, kui AEMET ei vastanud
-        if: steps.kogu.outcome == 'failure'
+      - name: Anna teada, kui andmete kogumine või arvutus ebaõnnestus
+        if: steps.kogu.outcome == 'failure' || steps.arvuta.outcome == 'failure'
         run: exit 1

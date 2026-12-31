@@ -21,7 +21,8 @@ async function lae(url, ms = 25000) {
       const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
       if (r.ok) return r;
       if (r.status !== 429 || !jarjest || i > 2) throw new Error("HTTP " + r.status);
-      const samaaegne = /concurrent/i.test(await r.text()); // muu põhjus on minuti- või tunnipiirang
+      const pohjus = await r.text(), samaaegne = /concurrent/i.test(pohjus);
+      if (/daily|hourly/i.test(pohjus)) throw new Error("Open-Meteo päeva- või tunnipiirang on täis"); // ootamine ei aita
       await new Promise(f => setTimeout(f, samaaegne ? 2000 * (i + 1) : 61e3));
     }
   } finally { if (jarjest) { const f = jarjekord.shift(); if (f) f(); else kaigus--; } }
@@ -79,6 +80,15 @@ async function eestiLahedal(koht, algus, lopp) {
     a.paevad = Object.entries(p).sort().map(([d, v]) => [d, f(v, "T", x => Math.min(...x)), f(v, "T", x => Math.max(...x)), f(v, "P", sum), f(v, "W", x => sum(x) / x.length), f(v, "G", x => Math.max(...x))]);
   }
   return l.filter(a => a.o.size >= PAEVI * 12);
+}
+
+// GitHubis kord päevas valmis arvutatud täpsus (tapsus.json); sobib, kui koht on kuni 10 km kaugusel ja tulemus alla 3 päeva vana.
+async function valmisTapsus(koht) {
+  try {
+    const r = await fetch("tapsus.json", { cache: "no-cache", signal: AbortSignal.timeout(8000) }); if (!r.ok) return null;
+    const l = (await r.json()).map(x => ({ ...x, km: kaugus(koht.lat, koht.lon, x.lat, x.lon) })).filter(x => x.km <= 10 && Date.now() - x.stat.aeg < 3 * 864e5).sort((a, b) => a.km - b.km);
+    return l[0]?.stat || null;
+  } catch (e) { return null; }
 }
 
 async function tapsus(koht) {

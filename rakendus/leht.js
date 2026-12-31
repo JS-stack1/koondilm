@@ -157,13 +157,13 @@ function teade(t) { $("teade").hidden = !t; $("teade").textContent = t || ""; }
 async function ava(k, vaheta = true) {
   const nr1 = ++jrk; koht = k; malu.p("koht", k); teade("");
   if (vaheta) { tunnid = []; valitud = null; }
-  const stK = "stat6." + votm(k), prK = "prog"; stat = malu.v(stK, null);
+  const stK = "stat7." + votm(k), prK = "prog"; stat = malu.v(stK, null);
   const vana = malu.v(prK, null); toores = vana && vana.k === votm(k) ? vana.r : null; if (toores) { laetud = vana.aeg; tunnid = koondprognoos(toores, stat); }
   joonista();
   const p1 = prognoos(k).then(r => { if (nr1 !== jrk) return; toores = r; laetud = Date.now(); malu.p(prK, { k: votm(k), aeg: laetud, r }); tunnid = koondprognoos(r, stat); joonista(); })
     .catch(e => { if (nr1 === jrk) { console.error(e); teade(tunnid.length ? "Uut prognoosi ei saanud laadida. Näitan viimast salvestatud prognoosi." : "Prognoosi ei saanud laadida. Kontrolli internetiühendust ja ava koht uuesti."); if (!tunnid.length) $("olek").textContent = ""; } });
-  if (!stat || Date.now() - stat.aeg > 864e5) tapsus(k).then(async s => { if (nr1 !== jrk) return; malu.p(stK, s); stat = s; await p1; if (toores && nr1 === jrk) { tunnid = koondprognoos(toores, s); joonista(); } })
-    .catch(e => { if (nr1 === jrk) { console.error(e); teade(stat ? "" : "Mõõtmisi ei saanud laadida. Prognoos on olemas, aga allikad on võrdse kaaluga."); } });
+  if (!stat || Date.now() - stat.aeg > 864e5) valmisTapsus(k).then(v => v || tapsus(k)).then(async s => { if (nr1 !== jrk) return; malu.p(stK, s); stat = s; await p1; if (toores && nr1 === jrk) { tunnid = koondprognoos(toores, s); joonista(); } })
+    .catch(e => { if (nr1 === jrk) { console.error(e); teade(stat ? "" : "Allikate täpsust ei saanud praegu arvutada. Prognoos on olemas, aga allikad on võrdse kaaluga. Proovi hiljem uuesti."); } });
   await p1;
 }
 
