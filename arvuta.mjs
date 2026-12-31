@@ -14,11 +14,13 @@ for (const k of kohad) {
   const v = vana.find(x => x.lat === k.lat && x.lon === k.lon);
   let s = null;
   if (v && Date.now() - v.stat.aeg < 20 * 3600e3) { uus.push({ ...k, stat: v.stat }); console.log(`${k.nimi}: värske`); continue; }
-  if (Date.now() - algus < 12 * 60e3) try {
+  for (let i = 0; i < 2 && !s && Date.now() - algus < 12 * 60e3; i++) try {
+    if (i) await new Promise(f => setTimeout(f, 15e3));
     s = await arvutaTapsus(k);
     if (!s.jaamad.length || !s.S.T[1]) throw new Error("mõõtmisi ei saanud");
     console.log(`${k.nimi}: arvutatud, ${s.jaamad.length} jaama, kohalik kontroll ${s.aemet?.allikas || s.kohalik?.nimi || "puudub"}`);
-  } catch (e) { console.log(`${k.nimi}: VIGA ${e.message}`); s = null; viga = 1; }
+  } catch (e) { console.log(`${k.nimi}: VIGA ${e.message} ${e.cause?.code || e.cause?.message || ""}`); s = null; }
+  if (!s) viga = 1;
   if (s || v) uus.push({ ...k, stat: s || v.stat }); // ebaõnnestumisel jääb eelmine tulemus alles
 }
 const tekst = JSON.stringify(uus, (_, x) => typeof x === "number" && !Number.isInteger(x) ? +x.toPrecision(5) : x);

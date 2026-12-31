@@ -18,7 +18,9 @@ async function lae(url, ms = 25000) {
   if (jarjest) { if (kaigus >= 2) await new Promise(f => jarjekord.push(f)); else kaigus++; }
   try {
     for (let i = 0; ; i++) {
-      const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+      let r;
+      try { r = await fetch(url, { signal: AbortSignal.timeout(ms) }); }
+      catch (e) { if (!jarjest || i > 2) throw e; await new Promise(f => setTimeout(f, 3000 * (i + 1))); continue; } // ühendus katkes
       if (r.ok) return r;
       if (r.status !== 429 || !jarjest || i > 2) throw new Error("HTTP " + r.status);
       const pohjus = await r.text(), samaaegne = /concurrent/i.test(pohjus);
