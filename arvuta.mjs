@@ -21,7 +21,7 @@ for (const k of kohad) {
     if (!s.jaamad.length || !s.S.T[1]) throw new Error("mõõtmisi ei saanud");
     console.log(`${k.nimi}: arvutatud, ${s.jaamad.length} jaama, kohalik kontroll ${s.aemet?.allikas || s.kohalik?.nimi || "puudub"}`);
   } catch (e) { console.log(`${k.nimi}: VIGA ${e.message} ${e.cause?.code || e.cause?.message || ""}`); s = null; }
-  if (!s) viga = 1;
+  if (!s && !(v && Date.now() - v.stat.aeg < 48 * 3600e3)) viga = 1; // teade alles siis, kui tulemus puudub või on üle 2 päeva vana
   if (s || v) uus.push({ ...k, stat: s || v.stat }); // ebaõnnestumisel jääb eelmine tulemus alles
 }
 const tekst = JSON.stringify(uus, (_, x) => typeof x === "number" && !Number.isInteger(x) ? +x.toPrecision(5) : x);

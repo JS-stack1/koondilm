@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 */3 * * *" # iga 3 tunni järel
+    - cron: "17 * * * *" # iga tund, sest GitHub jätab osa käivitusi vahele
   workflow_dispatch:
 
 permissions:

@@ -14,7 +14,7 @@ def lae(url, voti=None):
 
 
 def aemet(tee, voti):
-    for i in range(1, 4):
+    for i in range(1, 6):
         try:
             v = json.loads(lae("https://opendata.aemet.es/opendata/api/" + tee, voti).decode("iso-8859-15"))
             if v.get("estado") != 200:
@@ -23,9 +23,9 @@ def aemet(tee, voti):
                 raise RuntimeError("ootamatu andmete aadress")
             return json.loads(lae(v["datos"]).decode("iso-8859-15"))  # siia võtit ei saadeta
         except Exception:
-            if i == 3:
+            if i == 5:
                 raise
-            time.sleep(15 * i)
+            time.sleep(20 * i)
 
 
 def kaugus(o):
@@ -92,6 +92,7 @@ def tee_fail():
     s = "window.AEMET=" + json.dumps({"aeg": int(nyyd.timestamp() * 1000), "viimane": viimane, "jaamad": j}, ensure_ascii=False, separators=(",", ":")) + ";"
     (JUUR / "rakendus" / "aemet.js").write_text(s, encoding="utf-8")
     print(f"aemet.js: {len(j)} jaama, viimane mõõtmine {viimane}")
+    return viimane
 
 
 if __name__ == "__main__":
@@ -105,5 +106,7 @@ if __name__ == "__main__":
     except Exception as e:  # leht avaldatakse ka siis, kui AEMET ei vasta
         print(f"VIGA: {type(e).__name__}: {e}")
         viga = 1
-    tee_fail()
-    sys.exit(viga)
+    viimane = tee_fail()
+    # üksik tõrge ei ole viga: AEMET hoiab tunniandmeid umbes 12 tundi ja järgmine käivitus täidab lünga
+    vana = not viimane or viimane < (nyyd - dt.timedelta(hours=8)).strftime("%Y-%m-%dT%H")
+    sys.exit(1 if viga and vana else 0)
