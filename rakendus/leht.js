@@ -61,10 +61,24 @@ function taevas(o) {
   <path d="M0 386C300 372 760 392 1200 374V420H0z" fill="${v[4]}"/>${oo ? "" : `<g fill="#fff"><path d="M700 330h26v18h-26zM730 322h22v25h-22zM757 332h30v14h-30zM612 338h22v13h-22z"/></g>`}`;
 }
 
-function moodetud() { // lähima AEMETi jaama viimane mõõtmine, kui see on alla 4 tunni vana
-  for (const a of aemetLahedal(koht)) { const t = a.tunnid.at(-1); if (!t || t[1] == null || t[3] == null) continue; const aeg = Date.parse(t[0] + ":00:00Z"); if (Date.now() - aeg > 4 * TUND) continue;
+// Värsked mõõtmised otse Cloudflare'i kogujast, et leht ei sõltuks GitHubi ajakavast. Kui see ei vasta, jäävad aemet.js andmed.
+const KOGUJA = "https://koondilm-koguja.meteo24.workers.dev";
+let kysitud = 0;
+async function varsked() {
+  if (!aemetLahedal(koht).length || Date.now() - kysitud < 5 * 60e3) return; kysitud = Date.now();
+  try {
+    const r = await fetch(`${KOGUJA}/tunnid?alates=${new Date(Date.now() - 12 * TUND).toISOString().slice(0, 13)}`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("HTTP " + r.status);
+    for (const [id, ...t] of (await r.json()).read) { const a = AEMET.jaamad.find(x => x.id === id); if (a && (!a.tunnid.length || t[0] > a.tunnid.at(-1)[0])) a.tunnid.push(t); }
+    aemetAeg(); ylaosa();
+  } catch (e) { console.warn("koguja", e); }
+}
+const kellaaeg = (aeg, v) => new Date(aeg).toLocaleString("et", { ...v, hour: "2-digit", minute: "2-digit", timeZone: toores?.timezone });
+function aemetAeg() { const v = (globalThis.AEMET?.jaamad || []).reduce((m, a) => a.tunnid.at(-1)?.[0] > m ? a.tunnid.at(-1)[0] : m, ""); if (v) $("aemetaeg").textContent = ` (viimane mõõtmine ${kellaaeg(Date.parse(v + ":00:00Z"), { day: "numeric", month: "numeric" })})`; }
+function moodetud() { // lähima AEMETi jaama viimane mõõtmine, kui see on alla 4 tunni vana; muidu teade, et mõõtmised on vanad
+  let viimane = 0;
+  for (const a of aemetLahedal(koht)) { const t = a.tunnid.at(-1); if (!t || t[1] == null || t[3] == null) continue; const aeg = Date.parse(t[0] + ":00:00Z"); viimane = Math.max(viimane, aeg); if (Date.now() - aeg > 4 * TUND) continue;
     return `<p class="vaike">Mõõdeti kell ${new Date(aeg).toLocaleTimeString("et", { hour: "2-digit", minute: "2-digit", timeZone: toores.timezone })}: ${nr(t[1], 1)}°, tuul ${nr(t[3], 1)} m/s${t[4] != null ? `, puhang ${nr(t[4], 1)}` : ""} (${esc(ilus(a.nimi))}, ${Math.round(a.km)} km)</p>`; }
-  return "";
+  return viimane ? `<p class="vaike">Jaamade mõõtmised on vanad: viimane on ${kellaaeg(viimane, { day: "numeric", month: "numeric" })}. Prognoosi see ei muuda.</p>` : "";
 }
 const ilus = s => s.toLowerCase().replace(" - automatica", "").replace(/(^|[\s(-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace("Banus", "Banús").replace("Benahavis", "Benahavís");
 function ylaosa() {
@@ -151,7 +165,7 @@ function kohalikTekst() {
   <li>Tuul: ${k.korr >= .8 ? "tuulised ja vaiksed päevad tabas hästi" : k.korr >= .6 ? "tuulised ja vaiksed päevad tabas rahuldavalt" : "tuuliseid ja vaikseid päevi tabas halvasti"} (seos ${nr(k.korr, 2)}, täiuslik on 1). Jaam mõõtis keskmiselt ${nr(k.tuulM, 1)} m/s ja prognoos andis ${nr(k.tuulP, 1)} m/s. Prognoos käib 10 m kõrguse kohta, jaama anduri kõrgus ei ole teada, seega tugevust ennast nii võrrelda ei saa.</li></ul>`;
 }
 function joonista() { ylaosa(); if (!tunnid.length) { for (const i of ["paevad", "paev", "allikad"]) $(i).innerHTML = ""; return; } paevad(); paev(); allikad(); }
-if (globalThis.AEMET?.aeg) $("aemetaeg").textContent = ` (uuendatud ${new Date(AEMET.aeg).toLocaleString("et", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })})`;
+aemetAeg();
 function teade(t) { $("teade").hidden = !t; $("teade").textContent = t || ""; }
 
 async function ava(k, vaheta = true) {
@@ -159,7 +173,7 @@ async function ava(k, vaheta = true) {
   if (vaheta) { tunnid = []; valitud = null; }
   const stK = "stat7." + votm(k), prK = "prog"; stat = malu.v(stK, null);
   const vana = malu.v(prK, null); toores = vana && vana.k === votm(k) ? vana.r : null; if (toores) { laetud = vana.aeg; tunnid = koondprognoos(toores, stat); }
-  joonista();
+  joonista(); varsked();
   const p1 = prognoos(k).then(r => { if (nr1 !== jrk) return; toores = r; laetud = Date.now(); malu.p(prK, { k: votm(k), aeg: laetud, r }); tunnid = koondprognoos(r, stat); joonista(); })
     .catch(e => { if (nr1 === jrk) { console.error(e); teade(tunnid.length ? "Uut prognoosi ei saanud laadida. Näitan viimast salvestatud prognoosi." : "Prognoosi ei saanud laadida. Kontrolli internetiühendust ja ava koht uuesti."); if (!tunnid.length) $("olek").textContent = ""; } });
   if (!stat || Date.now() - stat.aeg > 864e5) valmisTapsus(k).then(v => v || tapsus(k)).then(async s => { if (nr1 !== jrk) return; malu.p(stK, s); stat = s; await p1; if (toores && nr1 === jrk) { tunnid = koondprognoos(toores, s); joonista(); } })

@@ -76,6 +76,14 @@ def kogu(voti):
              [[o["indicativo"], o["fecha"]] + [paeva_arv(o.get(n)) for n in ("tmin", "tmax", "prec", "velmedia", "racha")] for o in p], alates)
 
 
+def pilvest():  # Cloudflare'i koguja (iga 30 minuti järel) täidab lüngad, kui GitHub jätab käivitusi vahele
+    r = urllib.request.Request("https://koondilm-koguja.meteo24.workers.dev/tunnid", headers={"User-Agent": "koondilm"})
+    with urllib.request.urlopen(r, timeout=60) as v:
+        read = json.loads(v.read())["read"]
+    print(f"Cloudflare: {len(read)} rida")
+    salvesta("aemet_tunnid.csv", ["jaam", "aeg_utc", "temp", "sademed", "tuul", "puhang", "suund"], [[x[0], x[1]] + [arv(y) for y in x[2:]] for x in read])
+
+
 def tee_fail():
     x = lambda v: float(v) if v else None
     alates = (nyyd - dt.timedelta(days=60)).strftime("%Y-%m-%dT%H")
@@ -98,6 +106,10 @@ def tee_fail():
 if __name__ == "__main__":
     ANDMED.mkdir(exist_ok=True)
     viga = 0
+    try:
+        pilvest()
+    except Exception as e:
+        print(f"HOIATUS Cloudflare: {type(e).__name__}: {e}")
     try:
         voti = os.environ.get("AEMET_KEY", "").strip()
         if not voti:
