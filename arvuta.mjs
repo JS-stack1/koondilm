@@ -13,7 +13,8 @@ let viga = 0;
 for (const k of kohad) {
   const v = vana.find(x => x.lat === k.lat && x.lon === k.lon);
   let s = null;
-  if (v && Date.now() - v.stat.aeg < 20 * 3600e3) { uus.push({ ...k, stat: v.stat }); console.log(`${k.nimi}: värske`); continue; }
+  if (v && (v.stat.aemet || v.stat.kohalik) && Date.now() - v.stat.aeg < 20 * 3600e3) { // kohaliku võrdluseta tulemus arvutatakse uuesti
+    uus.push({ ...k, stat: v.stat }); console.log(`${k.nimi}: värske`); continue; }
   for (let i = 0; i < 2 && !s && Date.now() - algus < 12 * 60e3; i++) try {
     if (i) await new Promise(f => setTimeout(f, 15e3));
     s = await arvutaTapsus(k);
