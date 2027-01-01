@@ -125,6 +125,7 @@ dialog.leht{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-h
 #nimeaken::backdrop{background:#0008}
 #nimeaken form{display:grid;gap:12px}#nimeaken h2{font-size:20px}#nimeaken button{background:var(--pind)}
 #uusnimi{min-height:44px;padding:0 12px;border:1px solid var(--vaikne);border-radius:10px;background:var(--bg);font-size:16px;width:100%}
+@media (max-width:699px){#kokku{padding:7px 0 5px}#paevapealkiri{padding-top:6px;padding-bottom:2px}#paevad button{grid-template-rows:18px 22px 30px 104px 34px 18px 18px;padding:3px 0}#paevad svg.i{max-width:28px}#paevad small br{display:none}#paevad small{white-space:nowrap;font-size:12.5px}.ps{line-height:15px}}
 @media (max-width:699px){.joon .tt.kitsas{font-size:11px;letter-spacing:-.3px}}
 /* sünkroonimine */
 .nupud,#synkvorm{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
