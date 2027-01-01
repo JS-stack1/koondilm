@@ -228,8 +228,8 @@ function margid() {
 // Sajutõenäosuse kontroll ja parandus (parandus.json, arvutatakse iga päev uuesti).
 function vihmaKontroll() {
   const l = toores?.sajuparandus, q = l?.[0]; if (!q?.k) return "Nende täpsust ei ole siin kontrollitud, need võivad olla liiga kõrged.";
-  const kp = s => lkp(s) + "." + s.slice(0, 4), paevad = l.map((x, i) => x.k ? ["täna", "homme", "ülehomme"][i] : 0).filter(Boolean);
-  return `Lubatud protsendid olid liiga kõrged, seepärast parandan neid mõõtmiste järgi (${paevad.join(", ")}). Parandus arvutatakse iga päev uuesti. Kontroll ${SAJU_PIIRKOND(koht) === "ES" ? "Gibraltari ja lähedaste AEMETi jaamade" : "Tallinna ja Tartu"} mõõtmistega ${kp(q.algus)}–${kp(q.lopp)}: ${q.vahed.filter(v => v[2] >= 20).map(v => `kui allikad lubasid ${v[0]}–${v[1]}%, sadas ${nr(v[3])}% tundidest`).join("; ")}.${paevad.length < 3 ? " Tärniga päevade protsendid on parandamata, sest nende kohta alles kogun andmeid." : ""}`;
+  const kp = s => lkp(s) + "." + s.slice(0, 4), paevad = l.map((x, i) => x.k ? ["täna", "homme", "ülehomme"][i] || `${i + 1}. päev` : 0).filter(Boolean);
+  return `Lubatud protsendid olid liiga kõrged, seepärast parandan neid mõõtmiste järgi (${paevad.join(", ")}). Parandus arvutatakse iga päev uuesti. Kontroll ${SAJU_PIIRKOND(koht) === "ES" ? "Gibraltari ja lähedaste AEMETi jaamade" : "Tallinna ja Tartu"} mõõtmistega ${kp(q.algus)}–${kp(q.lopp)}: ${q.vahed.filter(v => v[2] >= 20).map(v => `kui allikad lubasid ${v[0]}–${v[1]}%, sadas ${nr(v[3])}% tundidest`).join("; ")}.${paevad.length < 7 ? " Tärniga päevade protsendid on parandamata. Kuni 7. päevani kogun nende kohta alles andmeid." : ""}`;
 }
 function kohalikTekst() {
   const q = stat?.aemet; if (q) return `<h3>Kohalik kontroll: ${q.allikas === "AEMET" ? "AEMETi" : "Keskkonnaagentuuri"} jaamad</h3><p>24 tundi ette tehtud koondprognoos võrreldes ööpäevaandmetega ${lkp(q.algus)}–${lkp(q.lopp)}. Tuul on ööpäeva keskmine, puhang päeva tugevaim, m/s.</p>

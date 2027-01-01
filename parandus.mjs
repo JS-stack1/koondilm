@@ -1,10 +1,10 @@
 // Sajutõenäosuse parandus: kui lubati näiteks 40%, kui sageli siis päriselt sadas? Arvutatakse kord päevas uuesti, nii et parandus muutub koos statistikaga.
 // Päeva kokkuvõtted kogunevad faili andmed/sajustat.csv (hoitakse 2 aastat): allikas,päev,piirkond,mitu päeva ette,11 korda "tunde/vihmatunde" (0%, 10% … 100%).
 //   A = Open-Meteo arhiiv (ainult sama päeva tõenäosus), mõõtmised Gibraltaril (Meteostat), Tallinnas ja Tartus (Keskkonnaagentuur)
-//   K = Cloudflare'i koguja salvestatud tõenäosused 0–2 päeva ette, mõõtmised AEMETi ja Keskkonnaagentuuri jaamades
+//   K = Cloudflare'i koguja salvestatud tõenäosused 0–6 päeva ette (3–6 alates 2.1.2027), mõõtmised AEMETi ja Keskkonnaagentuuri jaamades
 import fs from "node:fs";
 import zlib from "node:zlib";
-const TUND = 36e5, PAEV = 864e5, MIN_PAEVI = 21, MIN_VIHMA = 50, iso = (ms, n = 13) => new Date(ms).toISOString().slice(0, n);
+const TUND = 36e5, PAEV = 864e5, MIN_PAEVI = 21, MIN_VIHMA = 50, ETTE = 7, iso = (ms, n = 13) => new Date(ms).toISOString().slice(0, n);
 const MUDELID = "ecmwf_ifs,icon_seamless,meteofrance_seamless,gfs_seamless,ukmo_seamless,gem_seamless";
 const KOHAD = [["08495", 36.15, -5.35, "ES"], ["AJHARK01", 59.398, 24.603, "EE"], ["AJTART01", 58.264, 26.461, "EE"]];
 const fail = f => new URL(f, import.meta.url), loe = f => { try { return fs.readFileSync(fail("andmed/" + f), "utf8").trim().split("\n").slice(1).map(r => r.trim().split(",")); } catch { return []; } };
@@ -46,7 +46,7 @@ async function kogutud() {
   const ee = [...new Set(viimased.map(r => r[0]).filter(j => j.startsWith("AJ")))];
   if (ee.length) try { for (const x of await eesti(ee, Math.min(...viimased.map(r => Date.parse(r[1]))), Date.now())) sadu.set(...x); } catch (e) { console.log("HOIATUS Eesti: " + e.message); }
   for (const [jaam, paev, algus, tn] of read) { const g = jaam.startsWith("AJ") ? "EE" : "ES";
-    tn.split(" ").forEach((s, i) => { const t = iso(Date.parse(algus + ":00:00Z") + i * TUND), mm = sadu.get(jaam + " " + t), d = (Date.parse(t.slice(0, 10)) - Date.parse(paev)) / PAEV; if (s !== "-" && mm != null && d < 3 && !(g === "EE" && !d)) lisa(m, `K,${paev},${g},${d}`, +s, mm); }); } // Eesti tänane päev on juba arhiivist
+    tn.split(" ").forEach((s, i) => { const t = iso(Date.parse(algus + ":00:00Z") + i * TUND), mm = sadu.get(jaam + " " + t), d = (Date.parse(t.slice(0, 10)) - Date.parse(paev)) / PAEV; if (s !== "-" && mm != null && d < ETTE && !(g === "EE" && !d)) lisa(m, `K,${paev},${g},${d}`, +s, mm); }); } // Eesti tänane päev on juba arhiivist
   return m;
 }
 
@@ -75,7 +75,7 @@ if (process.argv[1]?.endsWith("parandus.mjs")) {
     for (const v of stat.keys()) if (v.split(",")[1] < iso(eile - 730 * PAEV, 10)) stat.delete(v);
     fs.writeFileSync(fail("andmed/sajustat.csv"), "allikas,paev,piirkond,ette," + Array.from({ length: 11 }, (_, i) => "p" + i * 10).join() + "\n" + [...stat].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([v, B]) => v + "," + B.map(b => b.join("/")).join()).join("\n") + "\n");
     vana = { aeg: Date.now() };
-    for (const g of ["ES", "EE"]) vana[g] = [0, 1, 2].map(d => arvuta([...stat].map(([v, B]) => [...v.split(","), B]).filter(r => r[2] === g && +r[3] === d).map(r => [r[1], r[4]])));
+    for (const g of ["ES", "EE"]) vana[g] = Array.from({ length: ETTE }, (_, d) => arvuta([...stat].map(([v, B]) => [...v.split(","), B]).filter(r => r[2] === g && +r[3] === d).map(r => [r[1], r[4]])));
     fs.writeFileSync(fail("andmed/parandus.json"), JSON.stringify(vana, (_, x) => typeof x === "number" && !Number.isInteger(x) ? +x.toPrecision(3) : x));
     for (const g of ["ES", "EE"]) vana[g].forEach((t, d) => console.log(g, d, "päeva ette:", JSON.stringify(t, (_, x) => typeof x === "number" ? +x.toPrecision(3) : x)));
   }
