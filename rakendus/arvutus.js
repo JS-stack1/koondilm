@@ -212,9 +212,19 @@ async function kohalik(koht, stat) {
   return { nimi: j.nombre, km: Math.round(j.km), korgus: j.altitud, paevi: read.length, vihm, korr, tuulP: mw, tuulM: mo, maxV: kesk(y => Math.abs(Math.max(...y.p.T) - y.x.tempMax)), maxN: kesk(y => Math.max(...y.p.T) - y.x.tempMax), minV: kesk(y => Math.abs(Math.min(...y.p.T) - y.x.tempMin)) };
 }
 
+// Estepona ümbrus: idavooluga (45–135° umbes 1,5 km kõrgusel) jääb lubatud vihm siin sageli tulemata, seepärast nõutakse siis suuremat üksmeelt.
+// Kontroll RIA Estepona jaamaga 2025–2026: valehäireid 34 asemel 27, tabamusi 105 asemel 104. Aitas 1–3 päeva ette, 5 päeva ette enam mitte. Põhjavoolu kohta oli päevi liiga vähe.
+const IDAVOOL = { lat: 36.45, lon: -5.13, km: 12, osa: .8, ette: 3 };
+async function idavool(koht) {
+  if (kaugus(koht.lat, koht.lon, IDAVOOL.lat, IDAVOOL.lon) > IDAVOOL.km) return null;
+  try { const h = (await (await lae(`https://api.open-meteo.com/v1/forecast?latitude=${koht.lat}&longitude=${koht.lon}&hourly=wind_direction_850hPa&models=gfs_seamless&forecast_days=15&timezone=auto&timeformat=unixtime`, 12000)).json()).hourly; return h.time.filter((_, i) => { const d = h.wind_direction_850hPa[i]; return d != null && d >= 45 && d < 135; }); }
+  catch (e) { console.warn("idavool", e); return null; } // siis kehtib tavaline reegel
+}
 async function prognoos(koht) {
   const v = "temperature_2m,apparent_temperature,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,is_day";
-  return (await lae(`https://api.open-meteo.com/v1/forecast?latitude=${koht.lat}&longitude=${koht.lon}&hourly=${v}&models=${MUDELID.map(m => m[0])}&forecast_days=15&timezone=auto&wind_speed_unit=ms&timeformat=unixtime`)).json();
+  const [r, ida] = await Promise.all([lae(`https://api.open-meteo.com/v1/forecast?latitude=${koht.lat}&longitude=${koht.lon}&hourly=${v}&models=${MUDELID.map(m => m[0])}&forecast_days=15&timezone=auto&wind_speed_unit=ms&timeformat=unixtime`).then(x => x.json()), idavool(koht)]);
+  if (ida) r.idavool = ida;
+  return r;
 }
 
 function kaalud(stat, k, ette) { // ette = mitu päeva; kui selle kohta statistikat pole, võetakse lähim lühem
@@ -222,7 +232,7 @@ function kaalud(stat, k, ette) { // ette = mitu päeva; kui selle kohta statisti
 }
 
 function koondprognoos(r, stat) {
-  const h = r.hourly, a = n => MUDELID.map(m => h[`${n}_${m[0]}`] || []), nyyd = Date.now();
+  const h = r.hourly, a = n => MUDELID.map(m => h[`${n}_${m[0]}`] || []), nyyd = Date.now(), ida = new Set(r.idavool || []);
   const T = a("temperature_2m"), TT = a("apparent_temperature"), P = a("precipitation"), C = a("cloud_cover"), W = a("wind_speed_10m"), G = a("wind_gusts_10m"), D = a("wind_direction_10m"), U = a("uv_index"), Y = a("is_day"), PR = a("precipitation_probability");
   const fk = new Intl.DateTimeFormat("sv", { timeZone: r.timezone, dateStyle: "short" }), ft = new Intl.DateTimeFormat("en-GB", { timeZone: r.timezone, hour: "2-digit", hourCycle: "h23" });
   const vahemaluk = {}, kk = (k, n) => vahemaluk[k + n] ||= kaalud(stat, k, n);
@@ -233,6 +243,7 @@ function koondprognoos(r, stat) {
     o.T = koonda(o.allikad.T, wT); o.TT = koonda(v(TT), wT); o.C = koonda(o.allikad.C, kk("C", ette)); o.W = koonda(o.allikad.W, wW); o.G = koonda(v(G), stat?.S.G ? kk("G", ette) : wW);
     o.P = koonda(o.allikad.P, wP); o.osa = koonda(o.allikad.P, wP, true);
     const pr = v(PR).filter(z => z != null); o.pr = pr.length ? pr.reduce((s, z) => s + z, 0) / pr.length : null; // sajutõenäosus: ansamblite lihtne keskmine
+    o.lave = ette <= IDAVOOL.ette && ida.has(s) ? IDAVOOL.osa : .5; // kui suur osa allikatest peab vihma näitama
     let x = 0, y = 0; v(D).forEach((d, j) => { if (d != null) { const w = wW[j] * (o.allikad.W[j] ?? 0); x += w * Math.sin(d * Math.PI / 180); y += w * Math.cos(d * Math.PI / 180); } });
     o.D = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
     o.U = koonda(v(U), v(U).map(() => 1)); o.paev = v(Y).find(z => z != null) !== 0;

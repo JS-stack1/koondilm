@@ -9,7 +9,7 @@ let koht = malu.v("koht", VAIKIMISI), lemmikud = malu.v("lemmikud", [VAIKIMISI])
 
 const suund = d => ["põhjast", "kirdest", "idast", "kagust", "lõunast", "edelast", "läänest", "loodest"][Math.round(d / 45) % 8];
 const pilv = c => c < 15 ? "selge" : c < 45 ? "vähese pilvisusega" : c < 80 ? "vahelduva pilvisusega" : "pilves";
-const sajab = o => o.osa >= .5 && o.P >= .05;
+const sajab = o => o.osa >= o.lave && o.P >= .05;
 const prots = x => x == null || x < 5 ? "–" : Math.round(x / 5) * 5 + "%"; // tõenäosus 5% täpsusega
 const lumi = o => o.T < 1; // alla 1° loetakse sadu lumeks või lörtsiks
 function ikoon(c, vihm, paev, kylm) {
@@ -102,7 +102,7 @@ function paevad() {
 function paev() {
   const l = tunnid.filter(o => o.kp === valitud), s = kokku(l), i = [...new Set(tunnid.map(o => o.kp))].indexOf(valitud), yld = i > 6;
   const kesk = l[l.length >> 1], n = kesk.ette, tv = stat?.S.T?.[Math.min(7, n)]?.koond;
-  const vihm = s.vt.length ? `${s.kylm ? "Lund või lörtsi" : "Sadu"} kell ${vahemikud(s.vt)}, kokku umbes ${nr(s.mm, 1)} mm.` : s.voib.length ? `Pigem kuiv, aga osa allikaid näitab sadu kell ${vahemikud(s.voib)}.` : s.pr >= 30 ? "Pigem kuiv, aga võib sadada." : "Kuiv.";
+  const vihm = s.vt.length ? `${s.kylm ? "Lund või lörtsi" : "Sadu"} kell ${vahemikud(s.vt)}, kokku umbes ${nr(s.mm, 1)} mm.` : s.voib.length ? `Pigem kuiv, aga osa allikaid näitab sadu kell ${vahemikud(s.voib)}.${s.voib.some(o => o.osa >= .5) ? " Ilm tuleb idast ja siis jääb lubatud vihm siin sageli tulemata." : ""}` : s.pr >= 30 ? "Pigem kuiv, aga võib sadada." : "Kuiv.";
   const tn = s.pr >= 5 ? ` Sajutõenäosus on suurim kell ${s.prT}: ${prots(s.pr)}.` : "";
   const vr = k => l.map(o => o[k]), v = { T: skaala("T", vr("T")), TT: skaala("T", vr("TT")), C: skaala("C", vr("C")), P: skaala("P", l.map(o => sajab(o) ? o.P : 0)), W: skaala("W", vr("W")), G: skaala("G", vr("G")) };
   const osad = [["Öö", 0, 6], ["Hommik", 6, 12], ["Päev", 12, 18], ["Õhtu", 18, 24]].map(([nimi, a, b]) => {
@@ -150,7 +150,7 @@ function allikad() {
   <p>${stat?.jaamad.length ? `Võrdlen iga allika varasemaid prognoose (1–7 päeva ette) sellega, mida mõõdeti jaamades ${stat.jaamad.map(j => `${esc(j[0])} (${j[1]} km)`).join(", ")}. Aluseks on viimased ${PAEVI} päeva, ja arvutus uueneb kord päevas.` : !stat ? "Arvutan allikate täpsust. Seni on kõik allikad võrdse kaaluga." : "Selle koha jaoks ei ole mõõtmiste võrdlust praegu olemas, seega on kõik allikad võrdse kaaluga."}</p>
   ${kohalikTekst()}
   <ul><li>Täpsem allikas saab suurema kaalu. Temperatuuril, tuulel, pilvisusel ja sademetel on eraldi kaalud.</li><li>Tabelis olev viga on viimaselt 20 päevalt. Kontrolli jaoks arvutati kaalud ainult varasematest päevadest.</li>
-  <li>Kõrge: temperatuuri kõikumine kuni 2,5°, tuulel kuni 2,5 m/s ja vihma näitab kuni 15% allikate kaalust. Keskmine: kuni 4°, 4 m/s ning vihma osas kuni 35% või vähemalt 65%. Muu on madal. Päeva hinnang on tundide keskmine, alates 8. päevast alati madal.</li><li>Vihma täpset kellaaega tabavad allikad halvasti, seepärast ei ole vihmatunni usaldusväärsus kunagi kõrge. Millimeetrid ilmuvad, kui vihma näitab vähemalt pool allikate kaalust. Sajutõenäosus tuleb eraldi arvutustest, kus iga keskus arvutab ilma läbi palju kordi veidi erineva algusega. Näitan viie keskuse keskmist (Météo-France seda ei anna). ${vihmaKontroll()}</li>
+  <li>Kõrge: temperatuuri kõikumine kuni 2,5°, tuulel kuni 2,5 m/s ja vihma näitab kuni 15% allikate kaalust. Keskmine: kuni 4°, 4 m/s ning vihma osas kuni 35% või vähemalt 65%. Muu on madal. Päeva hinnang on tundide keskmine, alates 8. päevast alati madal.</li><li>Vihma täpset kellaaega tabavad allikad halvasti, seepärast ei ole vihmatunni usaldusväärsus kunagi kõrge. Millimeetrid ilmuvad, kui vihma näitab vähemalt pool allikate kaalust.${kaugus(koht.lat, koht.lon, IDAVOOL.lat, IDAVOOL.lon) <= IDAVOOL.km ? " Kui ilm tuleb idast, on siin kuni 3 päeva ette vaja 80%: Estepona jaama 2025.–2026. aasta mõõtmistega vähenes nii valehäirete arv 34-lt 27-le." : ""} Sajutõenäosus tuleb eraldi arvutustest, kus iga keskus arvutab ilma läbi palju kordi veidi erineva algusega. Näitan viie keskuse keskmist (Météo-France seda ei anna). ${vihmaKontroll()}</li>
   <li>${stat?.aemet ? "Tuntava" : "Puhangute, tuntava"} temperatuuri, tuule suuna ja UV täpsust ei kontrollita. Mõõtejaam võib olla sinu kohast erineva ilmaga, eriti tuule osas.</li></ul></details>`;
 }
 // Sajutõenäosuse kontroll (vihm.json, GitHub arvutab). Tulemust näidatakse alles siis, kui andmeid on piisavalt.
