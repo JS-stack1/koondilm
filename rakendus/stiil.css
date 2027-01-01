@@ -138,5 +138,7 @@ dialog.leht{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-h
 @media (min-width:700px){.tv .v svg.i{max-width:34px}.v{font-size:15px}.v small,.v .pr{font-size:13px;letter-spacing:0}.nr button{font-size:76px}.nr p{font-size:18px}.joon text{font-size:15px}.joon .mm{font-size:13px}}
 @media (min-width:1180px){#riba{border-radius:14px}}
 @media (prefers-reduced-motion:no-preference){#paevad{scroll-behavior:smooth}}
-.kaart .alus{filter:brightness(.62)}.kaart .alus:not([src]){visibility:hidden}.kaardiaeg[data-liik=ette]{background:#1766b5!important}.kaardiaeg[data-liik=mudel]{background:#6a3fb0!important}
+#vihmakiht{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#vihmakiht:active{cursor:grabbing}.suum{position:absolute;right:8px;top:8px;display:grid;gap:6px}.leht .suum button{width:44px;min-height:44px;padding:0;background:#000a;color:#fff;font-size:22px}
+@media (pointer:coarse){.suum [data-suum="1"],.suum [data-suum="-1"]{display:none}}
+.kaardiaeg[data-liik=ette]{background:#1766b5!important}.kaardiaeg[data-liik=mudel]{background:#6a3fb0!important}
 .ajad{display:flex;gap:6px;max-width:560px;margin-bottom:12px}.ajad button{flex:1;padding:0 6px}
