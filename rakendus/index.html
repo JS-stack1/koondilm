@@ -39,6 +39,13 @@
     Hoiatused Hispaania ja Eesti kohta: EUMETNET – MeteoAlarm, <a href="https://www.meteoalarm.org/">www.meteoalarm.org</a>; Hispaania piirkondade piirid: © AEMET (lihtsustatud). <span lang="en">Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.</span>
   </footer>
 </main>
+<dialog id="nimeaken" aria-labelledby="nimepealkiri">
+  <form method="dialog">
+    <h2 id="nimepealkiri">Lemmiku nimi</h2>
+    <input id="uusnimi" maxlength="30" autocomplete="off" aria-label="Uus nimi">
+    <div><button value="salvesta">Salvesta</button> <button value="" formnovalidate>Loobu</button></div>
+  </form>
+</dialog>
 <script src="jaamad.js"></script>
 <script src="aemet.js"></script>
 <script src="arvutus.js"></script>
