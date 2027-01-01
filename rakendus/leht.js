@@ -207,6 +207,7 @@ $("gps").onclick = () => {
   navigator.geolocation.getCurrentPosition(p => ava({ nimi: "Minu asukoht", lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), e => teade(e.code === 1 ? "Asukoha kasutamine ei ole lubatud. Luba see seadme või brauseri seadetes või otsi kohta nime järgi." : "Asukohta ei õnnestunud leida. Proovi uuesti või otsi kohta nime järgi."), { timeout: 15000, maximumAge: 300000 });
 };
 // Lemmiku kustutamine: telefonis hoia nuppu 1,5 sekundit all, arvutis parem klahv. Siis ilmub punane nupp, mis kaob mujale vajutades või 8 sekundi pärast.
+function salvestaLemmikud() { malu.p("lemmikud", lemmikud); if (typeof synki === "function") synki(); } // synk.js viib muudatuse teistesse seadmetesse
 let kustutatav = null, hoidja, kaob, hoitud = false, hoiuKoht = null;
 function naitaKustuta(v) { clearTimeout(kaob); kustutatav = v; ylaosa(); if (v) { kaob = setTimeout(() => naitaKustuta(null), 8000); document.querySelector(".kustuta")?.scrollIntoView({ block: "nearest", inline: "nearest" }); } }
 const lopetaHoidmine = () => { clearTimeout(hoidja); hoiuKoht = null; };
@@ -222,12 +223,12 @@ document.addEventListener("keydown", e => { if (kustutatav && e.key === "Escape"
 $("lemmikud").onclick = e => {
   if (hoitud) { hoitud = false; return; } // sõrme tõstmine pärast hoidmist ei ava ega kustuta midagi
   const d = e.target.closest("[data-kustuta]"), b = e.target.closest("[data-i]");
-  if (d) { lemmikud.splice(d.dataset.kustuta, 1); malu.p("lemmikud", lemmikud); naitaKustuta(null); } else if (b) { const k = lemmikud[b.dataset.i]; if (kustutatav) naitaKustuta(null); ava(k); }
+  if (d) { const k = lemmikud.splice(d.dataset.kustuta, 1)[0]; malu.p("kustutatud", [...malu.v("kustutatud", []).filter(x => votm(x) !== votm(k)), { ...k, t: Date.now(), x: 1 }]); salvestaLemmikud(); naitaKustuta(null); } else if (b) { const k = lemmikud[b.dataset.i]; if (kustutatav) naitaKustuta(null); ava(k); }
 };
-$("praegu").onclick = e => { if (e.target.closest("#muudanime")) { $("uusnimi").value = koht.nimi; $("nimeaken").showModal(); $("uusnimi").select(); return; } if (!e.target.closest("#lemmik")) return; if (!lemmikud.some(k => votm(k) === votm(koht))) lemmikud.push(koht); malu.p("lemmikud", lemmikud); ylaosa(); }; // siit saab ainult lisada
-$("nimeaken").onclose = () => { // nimi jääb ainult sellesse seadmesse
-  const n = $("uusnimi").value.trim().slice(0, 30), k = lemmikud.find(x => votm(x) === votm(koht)); if ($("nimeaken").returnValue !== "salvesta" || !n || !k) return;
-  k.nimi = n; koht = { ...koht, nimi: n }; malu.p("lemmikud", lemmikud); malu.p("koht", koht); ylaosa();
+$("praegu").onclick = e => { if (e.target.closest("#muudanime")) { $("uusnimi").value = koht.nimi; $("nimeaken").showModal(); $("uusnimi").select(); return; } if (!e.target.closest("#lemmik")) return; if (!lemmikud.some(k => votm(k) === votm(koht))) { lemmikud.push({ nimi: koht.nimi, lat: koht.lat, lon: koht.lon, t: Date.now(), j: Date.now() }); malu.p("kustutatud", malu.v("kustutatud", []).filter(x => votm(x) !== votm(koht))); } salvestaLemmikud(); ylaosa(); }; // siit saab ainult lisada
+$("nimeaken").querySelector("form").onsubmit = e => {
+  const n = $("uusnimi").value.trim().slice(0, 30), k = lemmikud.find(x => votm(x) === votm(koht)); if (e.submitter?.value === "" || !n || !k) return;
+  k.nimi = n; k.t = Date.now(); koht = { ...koht, nimi: n }; salvestaLemmikud(); malu.p("koht", koht); ylaosa();
 };
 $("paevad").onclick = e => { const b = e.target.closest("button"); if (b) { valitud = b.dataset.kp; paevad(); paev(); allikad(); } };
 $("allikad").onclick = e => { const b = e.target.closest("[data-n]"); if (b) { naitaja = b.dataset.n; allikad(); } };
