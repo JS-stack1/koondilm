@@ -94,3 +94,13 @@ footer{margin-top:28px;font-size:14px;color:var(--vaikne)}
 .tunnid .lai{display:none}
  h2{font-size:23px}
 }
+/* hoiatused */
+#hoiatused{margin-top:16px;display:grid;gap:10px}
+.hoiatus{padding:12px 14px;border-radius:10px;background:var(--pind);border-left:8px solid #f2c200}
+.hoiatus.h2{border-left-color:#f08000}
+.hoiatus.h3{border-left-color:#d3202a}
+.hoiatus p{margin-top:4px}
+.hoiatus summary{min-height:44px;font-size:16px;color:var(--sinine)}
+.hoiatus .algne>div+div{margin-top:10px}
+.hoiatus .vaike{color:var(--vaikne);font-size:14px}
+.hviga{padding:12px 14px;border-radius:10px;background:var(--pind)}

@@ -182,7 +182,7 @@ async function ava(k, vaheta = true) {
   if (vaheta) { tunnid = []; valitud = null; }
   const stK = "stat7." + votm(k), prK = "prog"; stat = malu.v(stK, null);
   const vana = malu.v(prK, null); toores = vana && vana.k === votm(k) ? vana.r : null; if (toores) { laetud = vana.aeg; tunnid = koondprognoos(toores, stat); }
-  joonista(); varsked();
+  joonista(); varsked(); if (typeof laeHoiatused === "function") laeHoiatused(k);
   const p1 = prognoos(k).then(r => { if (nr1 !== jrk) return; toores = r; laetud = Date.now(); malu.p(prK, { k: votm(k), aeg: laetud, r }); tunnid = koondprognoos(r, stat); joonista(); })
     .catch(e => { if (nr1 === jrk) { console.error(e); teade(tunnid.length ? "Uut prognoosi ei saanud laadida. Näitan viimast salvestatud prognoosi." : "Prognoosi ei saanud laadida. Kontrolli internetiühendust ja ava koht uuesti."); if (!tunnid.length) $("olek").textContent = ""; } });
   if (!stat || Date.now() - stat.aeg > 864e5) valmisTapsus(k).then(v => v || tapsus(k)).then(async s => { if (nr1 !== jrk) return; malu.p(stK, s); stat = s; await p1; if (toores && nr1 === jrk) { tunnid = koondprognoos(toores, s); joonista(); } })
@@ -214,4 +214,4 @@ $("allikad").addEventListener("toggle", e => { avatud[e.target.id] = e.target.op
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (tunnid.length) graafik(tunnid.filter(o => o.kp === valitud)); }, 150); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laetud > 30 * 60e3) ava(koht, false); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(console.error);
-ava(koht);
+addEventListener("DOMContentLoaded", () => ava(koht)); // kui ka hoiatused.js on laetud
