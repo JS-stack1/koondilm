@@ -43,10 +43,9 @@ function naitaHoiatusi() {
   const nyyd = Date.now(), tase = x => TASE[x.tase] || [x.tase, 1, ""], read = h.read.filter(x => Date.parse(x.lopp) > nyyd).sort((a, b) => tase(b)[1] - tase(a)[1] || Date.parse(a.algus) - Date.parse(b.algus));
   const tz = h.maa === "eesti" ? "Europe/Tallinn" : h.koht.split(",")[1] < -13 ? "Atlantic/Canary" : "Europe/Madrid", aeg = s => new Date(s).toLocaleString("et", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: tz });
   e.hidden = !read.length;
-  e.innerHTML = read.map(x => { const t = tase(x), kehtib = Date.parse(x.algus) <= nyyd; return `<article class="hoiatus h${t[1]}"><h3><span aria-hidden="true">⚠</span> ${esc(t[0].replace(/^./, c => c.toUpperCase()))} hoiatus: ${esc(HOIATUSLIIK[x.liik.toLowerCase()] || x.liik)}</h3>
-  <p><b>${kehtib ? `Kehtib praegu, kuni ${aeg(x.lopp)}` : `${aeg(x.algus)} kuni ${aeg(x.lopp)}`}</b>. ${esc(ALANIMI[x.ala] || x.ala)}. ${t[2]}</p>
-  <details data-id="${esc(x.id)}" ${lahti.has(x.id) ? "open" : ""}><summary>Ametlik tekst</summary><div class="algne">${tekstid.get(x.id) || "<p>Laen…</p>"}</div></details>
-  <p class="vaike">Allikas: EUMETNET – MeteoAlarm (${h.maa === "eesti" ? "Keskkonnaagentuur" : "AEMET"}), <a href="https://www.meteoalarm.org/">www.meteoalarm.org</a>. Välja antud ${aeg(x.antud)}.</p></article>`; }).join("");
+  e.innerHTML = read.map(x => { const t = tase(x), kehtib = Date.parse(x.algus) <= nyyd; return `<details class="hoiatus h${t[1]}" data-id="${esc(x.id)}" ${lahti.has(x.id) ? "open" : ""}><summary><span aria-hidden="true">⚠</span><span><b>${esc(t[0].replace(/^./, c => c.toUpperCase()))} hoiatus: ${esc(HOIATUSLIIK[x.liik.toLowerCase()] || x.liik)}</b><small>${kehtib ? `Kehtib praegu, kuni ${aeg(x.lopp)}` : `${aeg(x.algus)} kuni ${aeg(x.lopp)}`}</small></span></summary>
+  <p>${esc(ALANIMI[x.ala] || x.ala)}. ${t[2]}</p><div class="algne">${tekstid.get(x.id) || "<p>Laen…</p>"}</div>
+  <p class="vaike">Allikas: EUMETNET – MeteoAlarm (${h.maa === "eesti" ? "Keskkonnaagentuur" : "AEMET"}), <a href="https://www.meteoalarm.org/">www.meteoalarm.org</a>. Välja antud ${aeg(x.antud)}.</p></details>`; }).join("");
   for (const d of e.querySelectorAll("details[open]")) laeTekst(d);
 }
 async function laeTekst(d) { // hoiatuse muutmata algtekst

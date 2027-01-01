@@ -1,118 +1,140 @@
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1826);--ink:light-dark(#10233a,#eaf2fb);--vaikne:light-dark(#53657a,#a3b6ca);--joon:light-dark(#d9e2ec,#24384e);--pind:light-dark(#eef5fc,#14263a);--sinine:light-dark(#1766b5,#6cb2f5);--riba:light-dark(#bcdaf6,#23507c);--vihm:light-dark(#0e7fa8,#58c4e8);--kollane:#ffc52e;--hea:light-dark(#157a4a,#54cf94);--kesk:light-dark(#8f5f00,#f0b84a);--halb:light-dark(#b3361f,#ff8f78);--v-kylm:light-dark(#8cc0f0,#1f5f9e);--v-soe:light-dark(#ffb268,#a3530f);--v-tuul:light-dark(#b9a3ea,#5f45a8);--v-pilv:light-dark(#c3ccd6,#48586a);--v-sadu:light-dark(#6cc6ea,#0f6c94)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1826);--ink:light-dark(#10233a,#eaf2fb);--vaikne:light-dark(#53657a,#a3b6ca);--joon:light-dark(#d9e2ec,#24384e);--pind:light-dark(#eef5fc,#14263a);--sinine:light-dark(#1766b5,#6cb2f5);--riba:light-dark(#bcdaf6,#23507c);--vihm:light-dark(#0e7fa8,#58c4e8);--kollane:#ffc52e;--hea:light-dark(#157a4a,#54cf94);--kesk:light-dark(#8f5f00,#f0b84a);--halb:light-dark(#b3361f,#ff8f78);--v-kylm:light-dark(#8cc0f0,#1f5f9e);--v-soe:light-dark(#ffb268,#a3530f);--v-tuul:light-dark(#b9a3ea,#5f45a8);--v-pilv:light-dark(#c3ccd6,#48586a);--v-sadu:light-dark(#6cc6ea,#0f6c94);--t1:#0e4685;--t2:#2471b8;--t3:#0f4f92}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-.sisu{width:100%;max-width:1120px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+html{background:#0f4f92}
+body{margin:0;min-height:100dvh;color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;background:linear-gradient(var(--t1),var(--t2) 430px,var(--t3) 900px)}
+body[data-ilm=oo]{--t1:#071f3f;--t2:#15467c;--t3:#0d3563}
+body[data-ilm=hall]{--t1:#2f4a66;--t2:#44688c;--t3:#2c4c6e}
+.sisu{width:100%;max-width:1160px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 button,input{font:inherit;color:inherit}
-button{min-height:44px;cursor:pointer;border:0;border-radius:10px;padding:0 14px;background:var(--pind)}
-:focus-visible{outline:3px solid var(--kollane);outline-offset:2px}
-a{color:var(--sinine)}
+button{min-height:44px;cursor:pointer;border:0;border-radius:10px;padding:0 14px;background:none}
+:focus-visible{outline:3px solid var(--kollane);outline-offset:-3px}
 h1,h2,h3,p{margin:0}
-h2{font-size:26px;line-height:1.15}
-h3{font-size:18px}
-/* taevas */
-header{position:relative;color:#fff;background:#1766b5;min-height:400px;padding-top:env(safe-area-inset-top);overflow:hidden}
-#maastik{position:absolute;inset:0;width:100%;height:100%}
-header .sisu{position:relative;padding-top:16px}
-#otsing{display:flex;gap:8px}
-#otsi{flex:1;min-height:44px;font-size:16px;border:0;border-radius:10px;padding:0 14px;background:#fff;color:#10233a}
-#otsi::placeholder{color:#53657a}
-header button{background:#0b3a6b;color:#fff}
-#tulemused{position:absolute;z-index:3;left:16px;right:16px;margin-top:6px;background:var(--bg);color:var(--ink);border-radius:12px;padding:6px;box-shadow:0 8px 30px #0006}
-#tulemused button{display:block;width:100%;text-align:left;background:none;color:inherit;padding:8px 12px}
-#tulemused button:hover{background:var(--pind)}
+svg.i{width:100%;max-width:32px;aspect-ratio:1;display:block}
+/* päis */
+body>header{padding-top:max(6px,env(safe-area-inset-top))}
+.kohanupp{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px;padding:0;text-align:left}
+.kohanupp::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+h1{font-size:20px;line-height:1.2}
+.nr{display:flex;align-items:center;gap:14px}.nr strong{font-size:60px;font-weight:300;line-height:1;flex:none}.nr p{font-size:15px}
+.paike{font-size:13px;display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px}.paike span{display:flex;align-items:center;gap:5px}.paike svg{width:20px;height:14px}
+#praegu .vaike{font-size:13px;margin-top:4px;opacity:.92}
+#teade{margin-top:10px;padding:10px 14px;border-radius:10px;background:#06264d99}
+#valk button,#aikeoht button{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:8px 12px;border-radius:12px;text-align:left;line-height:1.3;font-size:15px;background:var(--kollane);color:#2b2000}
+#valk button{background:#b9151f;color:#fff}
+#valk b,#aikeoht b{display:block;font-size:16px}#valk svg,#aikeoht svg{flex:none}
+/* tunniriba */
+#riba{display:flex;overflow-x:auto;position:relative;scrollbar-width:none;overscroll-behavior-x:contain;margin-top:8px;max-width:1160px;margin-inline:auto}
+#riba::-webkit-scrollbar,#paevad::-webkit-scrollbar{display:none}
+#riba section{flex:none}
+#riba h3{position:sticky;left:0;width:fit-content;padding:0 16px;font-size:16px;height:30px;line-height:30px;white-space:nowrap}
+.tv{display:flex}
+.v{flex:none;display:grid;grid-template-rows:22px 32px 142px 20px 20px 19px 18px;justify-items:center;align-items:center;text-align:center;font-size:14px;line-height:1}
+.v small{font-size:11.5px;opacity:.95;letter-spacing:-.3px}.v .pr{font-size:11.5px;color:#d3f2ff;letter-spacing:-.4px}
+.v svg.i{max-width:30px}
+.oo{background:#06264d73}.moodas{opacity:.6}.nyyd{background:#ffffff38}.nyyd span:first-child{font-weight:700}
+.noku{display:inline-block;width:1.1em;text-align:center}.v .noku{font-size:16px;font-weight:600}
+.joon{position:absolute;left:0;top:84px;pointer-events:none}
+.joon text{fill:#fff;font-size:14px;font-weight:700;text-anchor:middle}.joon .mm{font-size:11px;fill:#e2f7ff}.joon .uv{font-size:12px;font-weight:600;fill:#ffe7a0}
+#kokku{padding:10px 0 8px;font-size:15px}
+/* päevariba */
+#paevapealkiri{padding-top:10px;padding-bottom:6px;font-size:17px;border-top:1px solid #ffffff38}
+#paevad{display:flex;overflow-x:auto;scrollbar-width:none;position:relative;padding:0 8px;max-width:1160px;margin-inline:auto}
+#paevad button{flex:1 0 52px;border-radius:12px;display:grid;grid-template-rows:20px 26px 38px 158px 58px 22px 40px;justify-items:center;align-items:center;font-size:14px;padding:6px 0}
+#paevad button>b{font-size:18px}
+#paevad [aria-pressed=true]{background:#06264d80;box-shadow:inset 0 0 0 2px #fff}
+.vah{position:relative;width:100%;height:100%}.vah i{position:absolute;left:50%;width:14px;margin-left:-7px;border-radius:7px}
+.vah span{position:absolute;left:0;right:0;line-height:20px;font-size:15px}.vah .mx{font-weight:700;font-size:17px}
+.kauge .vah i{opacity:.55}
+.ps{align-self:end;width:100%;display:grid;justify-items:center;font-size:13px;line-height:17px}.ps i{width:24px;border-radius:4px 4px 0 0;display:block}
+.ps .vihm{background:#8fe0ff}.ps .lumi{background:#fff}.ps .lörts{background:repeating-linear-gradient(0deg,#fff 0 3px,#8fe0ff 3px 6px)}
+#paevad small{font-size:13px;line-height:1.15}#paevad .pr{font-size:14px;color:#d3f2ff}
+.mark{font-size:13px;padding:8px 0 14px;max-width:80ch}
+.lingid button{display:flex;align-items:center;width:100%;min-height:48px;padding:0;border-radius:0;border-top:1px solid #ffffff38;text-align:left}
+.lingid button::after{content:"›";margin-left:auto;font-size:24px;opacity:.8}
+footer{font-size:13px;padding-top:12px;padding-bottom:max(20px,env(safe-area-inset-bottom));border-top:1px solid #ffffff38}
+/* hoiatused */
+#hoiatused{margin-top:10px;display:grid;gap:8px}
+.hoiatus{padding:0 14px;border-radius:12px;background:var(--bg);color:var(--ink);border-left:8px solid #f2c200}
+.hoiatus.h2{border-left-color:#f08000}.hoiatus.h3{border-left-color:#d3202a}
+.hoiatus summary{min-height:48px;padding:6px 0;display:flex;align-items:center;gap:10px;line-height:1.3;cursor:pointer;list-style:none}
+.hoiatus summary::-webkit-details-marker{display:none}
+.hoiatus summary::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.hoiatus[open] summary::after{transform:rotate(225deg)}
+.hoiatus summary small{display:block;font-size:14px}
+.hoiatus p{margin:0 0 10px}.hoiatus a,.hviga a{color:var(--sinine)}
+.hoiatus .vaike{color:var(--vaikne);font-size:14px}
+.hviga{padding:12px 14px;border-radius:10px;background:light-dark(#fff3d6,#3a2f10);color:var(--ink)}
+/* lisalehed */
+dialog.leht{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0 0 max(24px,env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+.leht>header{position:sticky;top:0;z-index:5;display:flex;align-items:center;background:var(--bg);border-bottom:1px solid var(--joon);padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left))}
+.leht>header h2{flex:1;font-size:20px;line-height:1.2}.leht>header button{color:var(--sinine);font-weight:600}
+.leht .sisu{padding-top:14px;max-width:900px}
+.leht button:not([data-kinni]){background:var(--pind)}
+.leht a{color:var(--sinine)}
+.leht h2{font-size:22px;line-height:1.2}.leht h3{font-size:18px;margin-top:14px}.leht h3:first-child{margin-top:0}
+.leht p,.leht ul{max-width:70ch;margin:0 0 12px}.leht ul{padding-left:20px}
+.leht svg.i{background:#2c7fc6;border-radius:8px;padding:2px;width:32px}
+.selgitus{color:var(--vaikne)}
+.valik{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.leht .valik [aria-pressed=true]{background:#1766b5;color:#fff}
+.paevavalik{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.paevavalik button{flex:none}
+#otsing{display:flex;gap:8px;margin-bottom:8px}
+#otsi{flex:1;min-height:44px;font-size:16px;border:1px solid var(--vaikne);border-radius:10px;padding:0 12px;background:var(--bg)}
+#otsi::placeholder{color:var(--vaikne)}
+#tulemused{border:1px solid var(--joon);border-radius:12px;padding:6px;margin-bottom:10px}
+#tulemused button{display:block;width:100%;text-align:left;background:none;padding:8px 12px}#tulemused button:hover{background:var(--pind)}
 #tulemused small{color:var(--vaikne)}
-#lemmikud{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
-#lemmikud button{flex:none;min-height:44px}
-#lemmikud [aria-current=true]{background:#fff;color:#0b3a6b}
-#praegu{padding:8px 0 120px;text-shadow:0 1px 10px #0005}
-#praegu h1{font-size:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#praegu .suur{font-size:84px;font-weight:300;line-height:1.05;letter-spacing:-3px}
-#praegu .lause{font-size:19px;max-width:46ch}#praegu #lemmik,#praegu #muudanime,#praegu .tarn{font-size:15px;font-weight:500}
-#praegu .vaike{font-size:15px}
-/* päevad */
-main{padding-bottom:40px}
-#teade{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--pind)}
-#paevad{display:flex;gap:6px;overflow-x:auto;padding:16px 0 10px;scrollbar-width:thin}
-#paevad button{flex:0 0 84px;padding:10px 4px;display:grid;justify-items:center;gap:2px;line-height:1.25;font-size:14px}
-#paevad button svg{width:38px;height:38px}
-#paevad b{font-size:18px}
-#paevad [aria-pressed=true]{background:#1766b5;color:#fff}
-#paevad .mm{color:var(--vihm)}#paevad [aria-pressed=true] .mm{color:#fff}
-#paevad .uldine{background:none;box-shadow:inset 0 0 0 1px var(--joon)}
-#paevad .uldine[aria-pressed=true]{background:#1766b5}
-section{margin-top:18px}
-#paevad{margin-top:0}
-.pea{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline}
+#lemmikud{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+#lemmikud button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.leht #lemmikud [aria-current=true]{background:#1766b5;color:#fff}
+.leht #lemmikud .kustuta{background:#c8202a;color:#fff;font-weight:600}
+#kohatood button{margin-left:8px}
+.margid{list-style:none}.leht .margid{padding:0}.margid li{display:flex;gap:12px;align-items:center;margin-bottom:10px}.leht .margid svg.i{flex:none;width:40px;max-width:40px}
+.pea{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline;margin-bottom:8px}
 .kindlus{font-weight:600}
 .kindlus::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-right:6px}
 .k3{color:var(--hea)}.k2{color:var(--kesk)}.k1{color:var(--halb)}
 .k2::before{background:linear-gradient(90deg,currentColor 50%,transparent 50%);box-shadow:inset 0 0 0 2px currentColor}
 .k1::before{background:none;box-shadow:inset 0 0 0 2px currentColor}
-.selgitus{color:var(--vaikne);max-width:70ch;margin-top:4px}
 .osad{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
 .osad div{background:var(--pind);border-radius:12px;padding:12px}
-.osad svg{width:44px;height:44px;display:block}
-.osad b{font-size:22px;display:block}
-.osad span{display:block;font-size:15px}
+.osad b{font-size:22px;display:block}.osad span{display:block;font-size:15px}
 #graafik{width:100%;height:230px;display:block;margin-top:8px;touch-action:pan-y}
 #graafik text{font-size:13px;fill:var(--vaikne)}
-.tunnid{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}
+.tunnid{width:100%;border-collapse:collapse;margin-top:10px}
 .tunnid th{font-size:13px;font-weight:500;color:var(--vaikne);text-align:left;padding:6px 4px;border-bottom:1px solid var(--joon)}
-.tunnid td{padding:4px;border-bottom:1px solid var(--joon);white-space:nowrap}
-.tunnid svg{width:30px;height:30px;vertical-align:middle}
-.tunnid b{font-size:18px}
-.tunnid small{color:var(--vaikne);font-size:13px}
-.tunnid .noku{display:inline-block;width:1.1em;text-align:center}
-.tunnid .praegune{background:var(--pind)}
-.tunnid td{border-left:2px solid var(--bg)}.tunnid .hype{font-size:12px;margin-left:4px}
-.tunnid .vihm{color:inherit}
-.muutused{margin:8px 0;padding-left:20px}
+.tunnid td{padding:4px;border-bottom:1px solid var(--joon);white-space:nowrap;border-left:2px solid var(--bg)}
+.tunnid b{font-size:18px}.tunnid small{color:var(--vaikne);font-size:13px}
+.tunnid .praegune{background:var(--pind)}.tunnid .hype{font-size:12px;margin-left:4px}
+.tunnid .vihm{font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--vaikne)}
 .legend i{display:inline-block;width:54px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--joon)}
 .lT{background:linear-gradient(90deg,var(--v-kylm),transparent,var(--v-soe))}.lW{background:linear-gradient(90deg,transparent,var(--v-tuul))}.lP{background:linear-gradient(90deg,transparent,var(--v-sadu))}
-.vihm{color:var(--vihm);font-weight:600}
-details{border-top:1px solid var(--joon)}
-summary{min-height:52px;display:flex;align-items:center;font-size:18px;font-weight:600;cursor:pointer}
-summary::after{content:"+";margin-left:auto;font-size:26px;font-weight:300}
-details[open] summary::after{content:"–"}
-.valik{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-.valik [aria-pressed=true]{background:#1766b5;color:#fff}
 .scroll{overflow-x:auto}
-.vordlus{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+.vordlus{border-collapse:collapse;width:100%;font-size:15px}
 .vordlus th,.vordlus td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--joon);white-space:nowrap}
 .vordlus th{font-size:13px;font-weight:500;color:var(--vaikne)}
 .vordlus :first-child{text-align:left}
-.vordlus .v{text-align:center;padding:8px 3px;min-width:29px}
+.vordlus .v{display:table-cell;text-align:center;padding:8px 3px;min-width:29px}
 .vordlus :first-child{position:sticky;left:0;background:var(--bg);z-index:1}
 .vordlus thead,.vordlus tbody,.vordlus tr{position:static}
 .vordlus .koond td{font-weight:700;border-bottom:2px solid var(--vaikne)}
-details p,details ul{max-width:70ch;margin:0 0 12px}
-footer{margin-top:28px;font-size:14px;color:var(--vaikne)}
-@media(max-width:640px){
- #otsing button{padding:0 10px}
-.tunnid .lai{display:none}
- h2{font-size:23px}
-}
-/* hoiatused */
-#hoiatused{margin-top:16px;display:grid;gap:10px}
-.hoiatus{padding:12px 14px;border-radius:10px;background:var(--pind);border-left:8px solid #f2c200}
-.hoiatus.h2{border-left-color:#f08000}
-.hoiatus.h3{border-left-color:#d3202a}
-.hoiatus p{margin-top:4px}
-.hoiatus summary{min-height:44px;font-size:16px;color:var(--sinine)}
-.hoiatus .algne>div+div{margin-top:10px}
-.hoiatus .vaike{color:var(--vaikne);font-size:14px}
-.hviga{padding:12px 14px;border-radius:10px;background:var(--pind)}
+/* äikesekaart */
+#kaart{position:relative;width:100%;max-width:560px;aspect-ratio:1;background:#333;border-radius:12px;overflow:hidden}
+#kaart img,#kaart svg{position:absolute;inset:0;width:100%;height:100%}#kaart img:not([src]){visibility:hidden}#rannajoon{opacity:.8}
+#kaart text{fill:#fff;font-size:5.5px;paint-order:stroke;stroke:#0009;stroke-width:1.2px}
+#kaardiaeg{position:absolute;left:8px;bottom:8px;margin:0!important;padding:3px 9px;border-radius:8px;background:#000a;color:#fff;font-size:14px}
+.mang{display:flex;gap:12px;align-items:center;max-width:560px;margin:10px 0}.mang button{min-width:104px}.mang input{flex:1;min-height:44px;accent-color:#1766b5}
 #nimeaken{border:0;border-radius:14px;padding:18px;width:min(360px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
 #nimeaken::backdrop{background:#0008}
-#nimeaken form{display:grid;gap:12px}
+#nimeaken form{display:grid;gap:12px}#nimeaken h2{font-size:20px}#nimeaken button{background:var(--pind)}
 #uusnimi{min-height:44px;padding:0 12px;border:1px solid var(--vaikne);border-radius:10px;background:var(--bg);font-size:16px;width:100%}
-#praegu .tarn{display:inline-block;margin:0 8px}
-#lemmikud button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#lemmikud .kustuta{background:#c8202a;color:#fff;font-weight:600}
 /* sünkroonimine */
-#synksisu{padding-bottom:16px}
 .nupud,#synkvorm{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 #synkkood{flex:1 1 200px;min-height:44px;padding:0 12px;border:1px solid var(--vaikne);border-radius:10px;background:var(--bg);font-size:16px}
 #synksisu .kood{font:600 24px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.04em;-webkit-user-select:all;user-select:all}
+@media (max-width:700px){.lai{display:none}.tunnid td,.tunnid th{padding-inline:3px}.tunnid b{font-size:17px}}
+@media (min-width:700px){.tv .v svg.i{max-width:34px}.v{font-size:15px}.v small,.v .pr{font-size:13px;letter-spacing:0}.nr strong{font-size:76px}.nr p{font-size:18px}.joon text{font-size:15px}.joon .mm{font-size:13px}}
+@media (min-width:1180px){#riba{border-radius:14px}}
+@media (prefers-reduced-motion:no-preference){#paevad{scroll-behavior:smooth}}

@@ -229,7 +229,7 @@ async function sajuparandus(koht) {
 }
 const parandaSadu = (k, p) => { const i = Math.min(9, Math.floor(p / 10)), u = p / 10 - i; return 100 * (k[i] * (1 - u) + k[i + 1] * u); };
 async function prognoos(koht) {
-  const v = "temperature_2m,apparent_temperature,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,is_day";
+  const v = "temperature_2m,apparent_temperature,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,is_day,weather_code,snowfall,cape";
   const [r, ida, sp] = await Promise.all([lae(`https://api.open-meteo.com/v1/forecast?latitude=${koht.lat}&longitude=${koht.lon}&hourly=${v}&models=${MUDELID.map(m => m[0])}&forecast_days=15&timezone=auto&wind_speed_unit=ms&timeformat=unixtime`).then(x => x.json()), idavool(koht), sajuparandus(koht)]);
   if (sp) r.sajuparandus = sp;
   if (ida) r.idavool = ida;
@@ -240,9 +240,10 @@ function kaalud(stat, k, ette) { // ette = mitu päeva; kui selle kohta statisti
   return MUDELID.map((_, i) => { for (let n = Math.min(7, Math.max(1, ette)); n; n--) { const w = stat?.S[k]?.[n]?.kaal[i]; if (w) return w; } return stat?.S[k]?.some(Boolean) ? 0 : 1; });
 }
 
+const GFS = MUDELID.findIndex(m => m[0] === "gfs_seamless");
 function koondprognoos(r, stat) {
   const h = r.hourly, a = n => MUDELID.map(m => h[`${n}_${m[0]}`] || []), nyyd = Date.now(), ida = new Set(r.idavool || []);
-  const T = a("temperature_2m"), TT = a("apparent_temperature"), P = a("precipitation"), C = a("cloud_cover"), W = a("wind_speed_10m"), G = a("wind_gusts_10m"), D = a("wind_direction_10m"), U = a("uv_index"), Y = a("is_day"), PR = a("precipitation_probability");
+  const T = a("temperature_2m"), TT = a("apparent_temperature"), P = a("precipitation"), C = a("cloud_cover"), W = a("wind_speed_10m"), G = a("wind_gusts_10m"), D = a("wind_direction_10m"), U = a("uv_index"), Y = a("is_day"), PR = a("precipitation_probability"), KO = a("weather_code"), LU = a("snowfall"), EN = a("cape")[GFS] || [];
   const fk = new Intl.DateTimeFormat("sv", { timeZone: r.timezone, dateStyle: "short" }), ft = new Intl.DateTimeFormat("en-GB", { timeZone: r.timezone, hour: "2-digit", hourCycle: "h23" });
   const tana = Date.parse(fk.format(nyyd)), vahemaluk = {}, kk = (k, n) => vahemaluk[k + n] ||= kaalud(stat, k, n);
   const koik = h.time.map((s, i) => {
@@ -257,6 +258,9 @@ function koondprognoos(r, stat) {
     let x = 0, y = 0; v(D).forEach((d, j) => { if (d != null) { const w = wW[j] * (o.allikad.W[j] ?? 0); x += w * Math.sin(d * Math.PI / 180); y += w * Math.cos(d * Math.PI / 180); } });
     o.D = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
     o.U = koonda(v(U), v(U).map(() => 1)); o.paev = v(Y).find(z => z != null) !== 0;
+    // Saju liik: lume osakaal (1 mm vett = 0,7 cm lund). Äike: mõne allika äikesekood või GFS-i äikeseenergia koos sajuga (kontrollitud lennujaamade vaatlustega).
+    let vesi = 0, lund = 0; o.allikad.P.forEach((z, j) => { const q = LU[j]?.[i]; if (z > 0 && q != null) { vesi += z; lund += Math.min(z, q / .7); } }); o.lumi = vesi ? lund / vesi : LU.some(x => x[i] != null) ? null : o.T < 1 ? 1 : 0;
+    const kood = v(KO); o.ai = kood.filter(z => z >= 95).length; o.udu = kood.filter(z => z === 45 || z === 48).length; o.av = EN[i] >= 100 && P[GFS]?.[i] >= .5;
     o.arv = o.allikad.T.filter(z => z != null).length;
     // Kõikumine: suurem kahest – mineviku viga (8 juhul 10-st) või allikate praegune lahknevus.
     const lahk = (p, w, c) => { let s = 0, q = 0; p.forEach((z, j) => { if (z != null && w[j]) { s += w[j] * Math.abs(z - c); q += w[j]; } }); return q ? 1.5 * s / q : 0; };
@@ -271,5 +275,12 @@ function koondprognoos(r, stat) {
     const p = {}; for (const o of koik) if (o.T != null) (p[o.kp] ||= []).push(o);
     for (const l of Object.values(p)) { if (l.length < 20) continue; const a = Math.min(...l.map(o => o.T)), b = Math.max(...l.map(o => o.T)); for (const o of l) { const n = stat.nihe[Math.min(7, o.ette)], f = b > a ? (o.T - a) / (b - a) : .5; o.parandus = n.min * (1 - f) + n.max * f; o.T += o.parandus; if (o.TT != null) o.TT += o.parandus; } }
   }
-  return koik.filter(o => o.T != null && o.t > nyyd - TUND);
+  const algus = fk.format(nyyd); return koik.filter(o => o.T != null && o.kp >= algus); // tänased möödunud tunnid jäävad alles
+}
+// Päikesetõus ja -loojang (minuti täpsusega piisav lihtvalem); null, kui päike sel päeval ei tõuse või ei looju.
+function paike(k, kp) {
+  const r = Math.PI / 180, d = Math.round(Date.parse(kp + "T12:00Z") / 864e5 + 2440587.5 - 2451545 + .0008), J = d - k.lon / 360, M = (357.5291 + .98560028 * J) % 360;
+  const C = 1.9148 * Math.sin(M * r) + .02 * Math.sin(2 * M * r) + .0003 * Math.sin(3 * M * r), L = (M + C + 282.9372) % 360, T = 2451545 + J + .0053 * Math.sin(M * r) - .0069 * Math.sin(2 * L * r), s = Math.sin(L * r) * Math.sin(23.4397 * r);
+  const w = (Math.sin(-.833 * r) - Math.sin(k.lat * r) * s) / (Math.cos(k.lat * r) * Math.cos(Math.asin(s))); if (Math.abs(w) > 1) return null;
+  const h = Math.acos(w) / r / 360, t = x => (x - 2440587.5) * 864e5; return [t(T - h), t(T + h)];
 }

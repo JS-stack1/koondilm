@@ -5,26 +5,34 @@ const nr = (x, d = 0) => { const y = +x.toFixed(d); return (Object.is(y, -0) ? 0
 const malu = { v(k, d) { try { return JSON.parse(localStorage.getItem("ilm." + k)) ?? d; } catch (e) { return d; } }, p(k, x) { try { localStorage.setItem("ilm." + k, JSON.stringify(x)); } catch (e) { } } };
 const VAIKIMISI = { nimi: "Estepona", lat: 36.46, lon: -5.05 };
 const votm = k => k.lat + "," + k.lon, KINDLUS = ["", "madal", "keskmine", "kõrge"];
-let koht = malu.v("koht", VAIKIMISI), lemmikud = malu.v("lemmikud", [VAIKIMISI]), toores = null, stat = null, tunnid = [], valitud = null, naitaja = "T", jrk = 0, laetud = 0, avatud = {};
+let koht = malu.v("koht", VAIKIMISI), lemmikud = malu.v("lemmikud", [VAIKIMISI]), toores = null, stat = null, tunnid = [], valitud = null, naitaja = "T", jrk = 0, laetud = 0;
 
 const suund = d => ["põhjast", "kirdest", "idast", "kagust", "lõunast", "edelast", "läänest", "loodest"][Math.round(d / 45) % 8];
 const pilv = c => c < 15 ? "selge" : c < 45 ? "vähese pilvisusega" : c < 80 ? "vahelduva pilvisusega" : "pilves";
 const sajab = o => o.osa >= o.lave && o.P >= .05;
 const prots = x => x == null || x < 5 ? "–" : Math.round(x / 5) * 5 + "%"; // tõenäosus 5% täpsusega
-const lumi = o => o.T < 1; // alla 1° loetakse sadu lumeks või lörtsiks
-function ikoon(c, vihm, paev, kylm) {
-  const taht = paev ? `<circle cx="${c < 15 ? 24 : 18}" cy="${c < 15 ? 24 : 18}" r="${c < 15 ? 12 : 10}" fill="#ffc52e"/>` : `<path d="M${c < 15 ? "30 34A13 13 0 1 1 26 10 10 10 0 0 0 30 34" : "23 26A10 10 0 1 1 20 7 8 8 0 0 0 23 26"}z" fill="#ffc52e"/>`;
-  const p = c >= 80 || vihm, pv = c < 15 && !vihm ? "" : `<path d="M14 36a8 8 0 0 1 1-16 11 11 0 0 1 21 2 7 7 0 0 1 0 14z" fill="${p ? "#7f97b0" : "#a9bed3"}"/>`;
-  const v = vihm && kylm ? `<g fill="#6cb2f5"><circle cx="16" cy="42" r="2.5"/><circle cx="25" cy="42" r="2.5"/><circle cx="34" cy="42" r="2.5"/></g>` : vihm ? `<path d="M17 39l-2 6M26 39l-2 6M35 39l-2 6" stroke="#2a9fd0" stroke-width="3" stroke-linecap="round"/>` : "";
-  return `<svg viewBox="0 0 48 48" role="img" aria-label="${vihm ? kylm ? "sajab lund või lörtsi" : "sajab vihma" : pilv(c)}">${p ? "" : taht}${pv}${v}</svg>`;
+const sajuliik = o => !sajab(o) ? "" : (o.lumi ?? 0) > .8 ? "lumi" : (o.lumi ?? 0) < .2 ? "vihm" : "lörts", lumi = o => sajuliik(o) !== "vihm";
+const aikeoht = o => o.ette <= 3 && (o.ai > 0 || o.av), mark = o => aikeoht(o) ? "äike" : sajuliik(o) || (o.udu >= 2 ? "udu" : "");
+const VALK = '<path d="M27 25l-9 12h6l-3 10 11-14h-6l4-8z" fill="#ffc52e" stroke="#7a5200" stroke-width=".8"/>', VALGUMARK = `<svg width="26" height="32" viewBox="15 23 20 26" aria-hidden="true">${VALK.replace("#ffc52e", "currentColor").replace("#7a5200", "none")}</svg>`;
+const MARGINIMI = { "äike": "äike võimalik", vihm: "vihm", lumi: "lumi", "lörts": "lörts", udu: "udu" };
+function ik(c, liik, paev) {
+  const s = !liik && c < 15, tume = liik || c >= 80, H = x => `<path d="M${x - 3} 41h6M${x - 1.5} 38.4l3 5.2M${x + 1.5} 38.4l-3 5.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`, P = x => `<path d="M${x + 1} 38l-2 6" stroke="#8fe0ff" stroke-width="3" stroke-linecap="round"/>`;
+  const t = paev ? `<circle cx="${s ? 24 : 18}" cy="${s ? 24 : 17}" r="${s ? 12 : 10}" fill="#ffc52e"/>` : `<path d="${s ? "M30 34A13 13 0 1 1 26 10 10 10 0 0 0 30 34" : "M23 25A10 10 0 1 1 20 6 8 8 0 0 0 23 25"}z" fill="#ffe08a"/>`;
+  const all = { "äike": VALK, vihm: P(17) + P(26) + P(35), lumi: H(16) + H(26) + H(36), "lörts": P(16) + H(26) + P(36), udu: '<path d="M9 39h30M13 44h26" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>' }[liik] || "";
+  return `<svg class="i" viewBox="0 0 48 48" role="img" aria-label="${MARGINIMI[liik] || pilv(c)}">${tume ? "" : t}${s ? "" : `<path d="M14 34a8 8 0 0 1 1-16 11 11 0 0 1 21 2 7 7 0 0 1 0 14z" fill="${liik === "äike" ? "#a9b8c9" : tume ? "#cfdce9" : "#e6eff8"}"/>`}${all}</svg>`;
 }
+const praegune = () => tunnid.find(o => o.t > Date.now() - TUND);
 const nool = d => `<span class="noku" style="transform:rotate(${Math.round(d + 180)}deg)" aria-hidden="true">↑</span>`;
 const paevaNimi = (kp, pikk) => { const d = new Date(kp + "T12:00:00"), i = [...new Set(tunnid.map(o => o.kp))].indexOf(kp); return i === 0 ? "Täna" : i === 1 ? "Homme" : d.toLocaleDateString("et", { weekday: pikk ? "long" : "short" }).replace(/^./, c => c.toUpperCase()); };
 const lkp = kp => `${+kp.slice(8)}.${+kp.slice(5, 7)}`;
+function paevaLiik(l) { // päeva saju liik koguse järgi
+  const s = {}; let k = 0; for (const o of l) { const x = sajuliik(o); if (x) { s[x] = (s[x] || 0) + o.P; k += o.P; } }
+  return s.vihm > k * .25 && s.lumi > k * .25 ? "lörts" : Object.keys(s).sort((a, b) => s[b] - s[a])[0] || "";
+}
 function kokku(l) {
   const m = (f, a) => a.reduce((s, o) => s + f(o), 0) / a.length;
   const p = l.filter(o => o.paev), q = p.length ? p : l;
-  return { max: Math.max(...l.map(o => o.T)), min: Math.min(...l.map(o => o.T)), pr: Math.max(0, ...l.map(o => o.pr ?? 0)), prK: l.every(o => o.prK), prT: l.reduce((a, o) => (o.pr ?? 0) > (a.pr ?? 0) ? o : a).tund, mm: l.reduce((s, o) => s + (sajab(o) ? o.P : 0), 0), vt: l.filter(sajab), voib: l.filter(o => o.osa >= .25 && !sajab(o)), C: m(o => o.C, q), W: m(o => o.W, l), Wmax: Math.max(...l.map(o => o.W)), G: Math.max(...l.map(o => o.G ?? 0)), D: l.reduce((a, o) => o.W > a.W ? o : a).D, U: Math.max(...l.map(o => o.U ?? 0)), k: Math.round(m(o => o.k, l)), paev: p.length > 0, kylm: l.some(sajab) && l.filter(sajab).every(lumi) };
+  return { max: Math.max(...l.map(o => o.T)), min: Math.min(...l.map(o => o.T)), pr: Math.max(0, ...l.map(o => o.pr ?? 0)), prK: l.every(o => o.prK), prT: l.reduce((a, o) => (o.pr ?? 0) > (a.pr ?? 0) ? o : a).tund, mm: l.reduce((s, o) => s + (sajab(o) ? o.P : 0), 0), vt: l.filter(sajab), voib: l.filter(o => o.osa >= .25 && !sajab(o)), C: m(o => o.C, q), W: m(o => o.W, l), Wmax: Math.max(...l.map(o => o.W)), G: Math.max(...l.map(o => o.G ?? 0)), D: l.reduce((a, o) => o.W > a.W ? o : a).D, U: Math.max(...l.map(o => o.U ?? 0)), k: Math.round(m(o => o.k, l)), paev: p.length > 0, kylm: l.some(sajab) && l.filter(sajab).every(lumi), liik: paevaLiik(l), ai: l.filter(aikeoht), udu: l.filter(o => o.udu >= 2), uduv: l.filter(o => o.udu >= 1) };
 }
 // Värviskaala nagu Excelis: päeva väikseimast suurimani. Väike kõikumine jääb kahvatuks, sest skaalal on vähim ulatus.
 const ULATUS = { T: 6, W: 4, G: 6 };
@@ -51,16 +59,6 @@ function muutused(l) { // suurim muutus kolme tunni jooksul ja päeva tipud
 const LEGEND = `<p class="legend"><span><i class="lT"></i>jahe – soe</span><span><i class="lW"></i>nõrk – tugev tuul</span><span><i class="lP"></i>sademed</span></p>`;
 function vahemikud(l) { const v = []; for (const o of l) { const e = v.at(-1); if (e && e[1] === o.tund) e[1] = o.tund + 1; else v.push([o.tund, o.tund + 1]); } return v.map(x => `${x[0]}–${x[1]}`).join(", "); }
 
-function taevas(o) {
-  const oo = !o.paev, hall = o.C >= 80 || sajab(o), v = oo ? ["#0a1c3a", "#23477c", "#0b2036", "#122f4c", "#17456b"] : hall ? ["#54718e", "#93abc1", "#3d5a52", "#56745f", "#4b7692"] : ["#1766b5", "#79bdf0", "#3f6b62", "#6d8f5a", "#1c86bd"];
-  const n = Math.round(o.C / 100 * 5), pl = [[820, 120, 1], [560, 80, .7], [1010, 190, .8], [330, 150, .8], [680, 200, .6]].slice(0, n);
-  $("maastik").innerHTML = `<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${v[0]}"/><stop offset="1" stop-color="${v[1]}"/></linearGradient></defs><rect width="1200" height="420" fill="url(#g)"/>
-  ${hall ? "" : `<circle cx="900" cy="130" r="${oo ? 34 : 52}" fill="${oo ? "#f3eccd" : "#ffc52e"}"/>`}
-  ${pl.map(([x, y, s]) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-80 40a34 34 0 0 1 6-67 52 52 0 0 1 98-8 40 40 0 0 1 56 34 21 21 0 0 1-4 41z" fill="${oo ? "#5b7596" : hall ? "#c3d0dc" : "#fff"}" opacity=".9"/>`).join("")}
-  <path d="M0 330C150 250 260 300 380 240S560 270 660 300 900 210 1010 262 1140 290 1200 262V420H0z" fill="${v[2]}"/><path d="M0 368C180 318 330 352 520 336S860 300 1200 346V420H0z" fill="${v[3]}"/>
-  <path d="M0 386C300 372 760 392 1200 374V420H0z" fill="${v[4]}"/>${oo ? "" : `<g fill="#fff"><path d="M700 330h26v18h-26zM730 322h22v25h-22zM757 332h30v14h-30zM612 338h22v13h-22z"/></g>`}`;
-}
-
 // Värsked mõõtmised otse Cloudflare'i kogujast, et leht ei sõltuks GitHubi ajakavast. Kui see ei vasta, jäävad aemet.js andmed.
 const KOGUJA = "https://koondilm-koguja.meteo24.workers.dev";
 let kysitud = 0;
@@ -81,22 +79,59 @@ function moodetud() { // lähima AEMETi jaama viimane mõõtmine, kui see on all
   return viimane ? `<p class="vaike">Jaamade mõõtmised on vanad: viimane on ${kellaaeg(viimane, { day: "numeric", month: "numeric" })}. Prognoosi see ei muuda.</p>` : "";
 }
 const ilus = s => s.toLowerCase().replace(" - automatica", "").replace(/(^|[\s(-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace("Banus", "Banús").replace("Benahavis", "Benahavís");
+const PAIKEMARK = u => `<svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 13h18M5 13a5 5 0 0 1 10 0" fill="none" stroke="#ffe7a0" stroke-width="1.8"/><path d="${u ? "M10 6V1M7.6 3L10 .8 12.4 3" : "M10 .5v5M7.6 3.6L10 5.8l2.4-2.2"}" fill="none" stroke="#ffe7a0" stroke-width="1.6"/></svg>`;
+const kellaPunkt = t => new Date(t).toLocaleTimeString("et", { hour: "numeric", minute: "2-digit", timeZone: toores?.timezone }).replace(":", ".").replace(/^0(?=\d)/, "");
+const suur = s => s.replace(/^./, c => c.toUpperCase());
 function ylaosa() {
-  $("lemmikud").innerHTML = lemmikud.map((k, i) => `<button data-i="${i}" aria-current="${votm(k) === votm(koht)}">${esc(k.nimi)}</button>${kustutatav === votm(k) ? `<button class="kustuta" data-kustuta="${i}" aria-label="Kustuta lemmik ${esc(k.nimi)}">Kustuta</button>` : ""}`).join("");
-  const o = tunnid[0], on = lemmikud.some(k => votm(k) === votm(koht));
-  const pea = `<h1 id="koht">${esc(koht.nimi)} ${on ? `<span class="tarn">★ Lemmik</span>` : `<button id="lemmik">☆ Lisa lemmikuks</button>`}${on ? ` <button id="muudanime">Muuda nime</button>` : ""}</h1>`;
-  if (!o) { $("praegu").innerHTML = pea + `<p id="olek">Laen prognoosi…</p>`; return; }
-  const l = tunnid.filter(x => x.kp === o.kp), s = kokku(l), j = tunnid.slice(0, 24).find(sajab), jv = tunnid.slice(0, 24).find(x => x.osa >= .25);
-  $("praegu").innerHTML = pea + `<p class="suur">${nr(o.T)}°</p><p class="lause">${sajab(o) ? lumi(o) ? "Praegu sajab lund või lörtsi" : "Praegu sajab vihma" : "Praegu " + pilv(o.C)}, tundub nagu ${nr(o.TT)}°. Tuul ${nr(o.W)} m/s ${suund(o.D)}, puhanguti ${nr(o.G)}.</p>
-  <p class="lause">${sajab(o) ? "" : j ? `${lumi(j) ? "Lund või lörtsi" : "Vihma"} on oodata ${j.kp === o.kp ? "täna" : "homme"} kella ${j.tund} paiku.` : jv ? `Järgmise 24 tunni jooksul on sadu võimalik, osa allikaid näitab seda kella ${jv.tund} paiku.` : "Järgmise 24 tunni jooksul sadu ei ole näha."}</p><p class="vaike">Prognoos selleks tunniks, laetud kell ${new Date(laetud).toLocaleTimeString("et", { hour: "2-digit", minute: "2-digit" })}</p>${moodetud()}`;
-  taevas(o);
+  $("kohanupp").textContent = koht.nimi;
+  $("lemmikud").innerHTML = lemmikud.map((k, i) => `<button data-i="${i}" aria-current="${votm(k) === votm(koht)}">${esc(k.nimi)}</button>${kustutatav === votm(k) ? `<button class="kustuta" data-kustuta="${i}" aria-label="Kustuta lemmik ${esc(k.nimi)}">Kustuta</button>` : ""}`).join("") || "<p>Lemmikuid veel ei ole.</p>";
+  const o = praegune(), on = lemmikud.some(k => votm(k) === votm(koht));
+  $("kohatood").innerHTML = `<h3>Avatud koht: ${esc(koht.nimi)}</h3><p>${on ? `★ Lemmik <button id="muudanime">Muuda nime</button>` : `<button id="lemmik">☆ Lisa lemmikuks</button>`}</p>`;
+  if (!o) { $("praegu").innerHTML = `<p id="olek">Laen prognoosi…</p>`; $("aikeoht").hidden = true; return; }
+  const l = tunnid.filter(x => x.t >= o.t).slice(0, 24), j = l.find(sajab), jv = l.find(x => x.osa >= .25), p = paike(koht, o.kp), sadu = x => ({ vihm: "vihma", lumi: "lund", "lörts": "lörtsi" })[sajuliik(x)];
+  document.body.dataset.ilm = !o.paev ? "oo" : o.C >= 80 || sajab(o) ? "hall" : "selge";
+  $("praegu").innerHTML = `<div class="nr"><strong>${nr(o.T)}°</strong><p>${sajab(o) ? `Praegu sajab ${sadu(o)}` : suur(pilv(o.C))}, tundub nagu ${nr(o.TT)}°. Tuul ${nr(o.W)}, puhang ${nr(o.G)} m/s.<br>${sajab(o) ? "" : j ? `${suur(sadu(j))} on oodata ${j.kp === o.kp ? "täna" : "homme"} kella ${j.tund} paiku.` : jv ? `Sadu on võimalik kella ${jv.tund} paiku.` : "24 tunni jooksul sadu ei ole näha."}</p></div>
+  ${p ? `<div class="paike"><span>${PAIKEMARK(1)}Päike tõuseb ${kellaPunkt(p[0])}</span><span>${PAIKEMARK(0)}loojub ${kellaPunkt(p[1])}</span></div>` : ""}${moodetud()}`;
+  const ohud = tunnid.filter(x => x.t >= o.t && aikeoht(x)), kp = ohud[0]?.kp, e = $("aikeoht"); e.hidden = !kp;
+  if (kp) e.innerHTML = `<button data-leht="aike">${VALGUMARK}<span><b>Äike on võimalik ${paevaNimi(kp, 1).toLowerCase()} kell ${vahemikud(ohud.filter(x => x.kp === kp))}</b>Ava äikeseleht ja kaart.</span></button>`;
 }
 
+// Tunniriba: telefonis mahub korraga kell 8–20, laial ekraanil terve ööpäev.
+const RH = 142, VEERGE = 13; let cw = 29, riba = { votm: "", vaikne: 0 };
+const temp2varv = t => { const a = [[-15, 110, 160, 255], [0, 170, 222, 255], [12, 255, 232, 150], [22, 255, 176, 77], [35, 255, 96, 60]]; t = Math.max(-15, Math.min(34.9, t)); const i = a.findIndex((x, j) => t < a[j + 1][0]), u = (t - a[i][0]) / (a[i + 1][0] - a[i][0]); return `rgb(${[1, 2, 3].map(k => Math.round(a[i][k] * (1 - u) + a[i + 1][k] * u))})`; };
+const paevaKpd = () => [...new Set(tunnid.map(o => o.kp))].slice(0, 15);
+const sajuTekst = s => s.mm >= .2 ? `${s.liik} ${nr(s.mm, 1)} mm${s.mm >= .2 ? ` kell ${vahemikud(s.vt)}` : ""}` : s.pr >= 30 ? "võib veidi sadada" : "kuiv";
+function tunniriba() {
+  const e = $("riba"), lai = e.clientWidth || innerWidth; cw = lai >= 700 ? lai / 24 : lai / VEERGE;
+  const n = praegune(), lo = Math.min(...tunnid.map(o => o.T)), hi = Math.max(...tunnid.map(o => o.T)), vh = Math.max(8, hi - lo), Y = t => 78 - (t - lo) / vh * 50, x = i => (i + .5) * cw, uy = u => RH - u * 4.5, b = Math.min(30, cw * .66);
+  const ix = new Map(tunnid.map((o, i) => [o, i])), kpd = paevaKpd(), paevad = kpd.map(kp => tunnid.filter(o => o.kp === kp)), mm = o => Math.max(.1, o.P), kokkuV = paevad.reduce((s, l) => s + l.length, 0);
+  const V = { vihm: "#8fe0ff", lumi: "#fff", "lörts": "url(#lortsimuster)" };
+  e.innerHTML = paevad.map(l => `<section><h3>${paevaNimi(l[0].kp, 1)}, ${lkp(l[0].kp)}</h3><div class="tv">${l.map(o => `<div class="v ${o.paev ? "" : "oo"} ${o === n ? "nyyd" : o.t < n?.t ? "moodas" : ""}" style="width:${cw}px"><span>${o.tund}</span>${ik(o.C, mark(o), o.paev)}<span></span><span class="pr">${o.pr >= 5 ? prots(o.pr) : ""}</span><span>${nool(o.D)}</span><span>${nr(o.W)}</span><small>(${o.G == null ? "–" : nr(o.G)})</small></div>`).join("")}</div></section>`).join("") +
+  `<svg class="joon" width="${kokkuV * cw}" height="${RH}" aria-hidden="true"><defs><pattern id="lortsimuster" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="3" fill="#fff"/><rect y="3" width="6" height="3" fill="#8fe0ff"/></pattern></defs>
+  ${paevad.map(l => { const q = l.filter(o => o.U > .05); if (!q.length) return ""; const X = o => x(ix.get(o)), t = q.filter(o => !sajab(o) && o.U >= .95).reduce((a, o) => !a || o.U > a.U ? o : a, null); return `<path d="M${X(q[0]) - cw * .4} ${RH}L${q.map(o => X(o) + " " + uy(o.U).toFixed(1)).join("L")}L${X(q.at(-1)) + cw * .4} ${RH}z" fill="#ffe7a0" opacity=".3"/>${t ? `<text class="uv" x="${X(t)}" y="${(uy(t.U) - 5).toFixed(1)}">UV ${nr(t.U)}</text>` : ""}`; }).join("")}
+  ${paevad.flat().filter(sajab).map(o => { const h = Math.max(4, Math.min(42, 15 * Math.sqrt(mm(o)))), X = x(ix.get(o)); return `<rect x="${X - b / 2}" y="${RH - h}" width="${b}" height="${h}" rx="3" fill="${V[sajuliik(o)]}"/><text class="mm" x="${X}" y="${RH - h - 4}">${nr(mm(o), mm(o) < 9.95 ? 1 : 0)}</text>`; }).join("")}
+  <path d="M${paevad.flat().map(o => x(ix.get(o)) + " " + Y(o.T).toFixed(1)).join("L")}" fill="none" stroke="#ffc52e" stroke-width="2.5" stroke-linejoin="round"/>${paevad.flat().map(o => `<text x="${x(ix.get(o))}" y="${(Y(o.T) - 8).toFixed(1)}">${nr(o.T)}°</text>`).join("")}</svg>`;
+}
+function ribaAlgus(kp) { // vaikimisi 8–20; kui praegune tund jääb sellest välja, alustatakse praegusest
+  const a = tunnid.findIndex(o => o.kp === kp), n = tunnid.indexOf(praegune()); if (innerWidth >= 700) return a;
+  if (kp === tunnid[0]?.kp && n >= 0 && (tunnid[n].tund < 8 || tunnid[n].tund > 20)) return n;
+  const k = tunnid.findIndex(o => o.kp === kp && o.tund >= 8); return k < 0 ? a : k;
+}
+function keriRiba(kp) { riba.vaikne = Date.now() + 250; $("riba").scrollLeft = ribaAlgus(kp) * cw; }
+function valiPaev(kp, keri) {
+  valitud = kp; $("paevad").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kp === kp));
+  const b = $("paevad").querySelector(`[data-kp="${kp}"]`), p = $("paevad"); if (b && (b.offsetLeft < p.scrollLeft || b.offsetLeft + b.offsetWidth > p.scrollLeft + p.clientWidth)) p.scrollLeft = b.offsetLeft - p.clientWidth / 2 + b.offsetWidth / 2;
+  const l = tunnid.filter(o => o.kp === kp), s = kokku(l), q = paike(koht, kp), yld = paevaKpd().indexOf(kp) > 6;
+  $("kokku").textContent = `${paevaNimi(kp, 1)}, ${lkp(kp)}: ${nr(s.min)}…${nr(s.max)}°, ${pilv(s.C)}, ${sajuTekst(s)}. ${s.ai.length ? `Äike on võimalik kell ${vahemikud(s.ai)}. ` : ""}${s.udu.length ? "Oodata on udu. " : s.uduv.length >= 2 ? "Kohati võib olla udu. " : ""}Puhanguti kuni ${nr(s.G)} m/s.${q ? ` Päike ${kellaPunkt(q[0])}–${kellaPunkt(q[1])}.` : ""} ${yld ? "Nii kaugel on näha ainult üldine suund." : `Usaldusväärsus ${KINDLUS[s.k]}.`}`;
+  if (keri) keriRiba(kp);
+}
 function paevad() {
-  const kpd = [...new Set(tunnid.map(o => o.kp))].slice(0, 15); if (!kpd.includes(valitud)) valitud = kpd[0];
-  const x = $("paevad").scrollLeft;
-  $("paevad").innerHTML = kpd.map((kp, i) => { const s = kokku(tunnid.filter(o => o.kp === kp)); return `<button data-kp="${kp}" class="${i > 6 ? "uldine" : ""}" aria-pressed="${kp === valitud}"><span>${paevaNimi(kp)}<br>${lkp(kp)}</span>${ikoon(s.C, s.mm >= .2, s.paev, s.kylm)}<b>${nr(s.max)}°</b><span>${nr(s.min)}°</span><span class="mm">${s.mm >= .2 ? nr(s.mm, s.mm < 10 ? 1 : 0) + " mm" : s.pr >= 30 ? "võib sadada" : "kuiv"}</span><span class="mm">${s.pr >= 5 ? prots(s.pr) + (s.prK ? "" : "*") : "&nbsp;"}</span></button>`; }).join(""); $("tarnike").hidden = !$("paevad").textContent.includes("*");
-  $("paevad").scrollLeft = x;
+  const kpd = paevaKpd(), S = kpd.map(kp => kokku(tunnid.filter(o => o.kp === kp))), lo = Math.min(...S.map(s => s.min)), hi = Math.max(...S.map(s => s.max)), vh = Math.max(8, hi - lo), py = t => 24 + (hi - t) / vh * 106, e = $("paevad"), x = e.scrollLeft;
+  $("paevapealkiri").hidden = false;
+  e.innerHTML = kpd.map((kp, i) => { const s = S[i], y1 = py(s.max), y2 = Math.max(y1 + 14, py(s.min)), L = s.ai.length ? "äike" : s.mm >= .2 ? s.liik : s.udu.length >= 4 ? "udu" : "";
+    return `<button data-kp="${kp}" class="${i > 6 ? "kauge" : ""}" aria-pressed="false" aria-label="${paevaNimi(kp, 1)} ${lkp(kp)}, ${nr(s.min)} kuni ${nr(s.max)} kraadi, ${s.ai.length ? "äike võimalik, " : ""}${sajuTekst(s)}"><span>${i ? ["P", "E", "T", "K", "N", "R", "L"][new Date(kp + "T12:00").getDay()] : "Täna"}</span><b>${+kp.slice(8)}</b>${ik(s.C, L, 1)}<span class="vah"><span class="mx" style="top:${y1 - 22}px">${nr(s.max)}°</span><i style="top:${y1}px;height:${y2 - y1}px;background:linear-gradient(${temp2varv(s.max)},${temp2varv(s.min)})"></i><span style="top:${y2 + 2}px">${nr(s.min)}°</span></span><span class="ps">${s.mm >= .2 ? `${nr(s.mm, s.mm < 10 ? 1 : 0)}<i class="${s.liik}" style="height:${Math.max(4, Math.min(40, 9 * Math.sqrt(s.mm)))}px"></i>` : ""}</span><span class="pr">${s.pr >= 5 ? prots(s.pr) + (s.prK ? "" : "*") : ""}</span><small>${nr(s.G)}<br>m/s</small></button>`; }).join("");
+  e.scrollLeft = x; $("tarnike").hidden = false;
+  $("tarnike").textContent = `Ülalt alla: päeva kõrgeim ja madalaim temperatuur, saju hulk (mm), saju tõenäosus ja tugevaim puhang.${e.textContent.includes("*") ? " *\u00a0Kontrollimata protsent, võib olla liiga kõrge." : ""} Kahvatumad päevad näitavad ainult üldist suunda.`;
 }
 
 function paev() {
@@ -107,15 +142,15 @@ function paev() {
   const vr = k => l.map(o => o[k]), v = { T: skaala("T", vr("T")), TT: skaala("T", vr("TT")), C: skaala("C", vr("C")), P: skaala("P", l.map(o => sajab(o) ? o.P : 0)), W: skaala("W", vr("W")), G: skaala("G", vr("G")) };
   const osad = [["Öö", 0, 6], ["Hommik", 6, 12], ["Päev", 12, 18], ["Õhtu", 18, 24]].map(([nimi, a, b]) => {
     const q = l.filter(o => o.tund >= a && o.tund < b); if (!q.length) return ""; const z = kokku(q);
-    return `<div><h3>${nimi}</h3>${ikoon(z.C, z.vt.length > 0, a >= 6 && a < 18, z.kylm)}<b>${nr(z.min) === nr(z.max) ? "" : nr(z.min) + "…"}${nr(z.max)}°</b><span>${z.vt.length ? `${nr(z.mm, 1)} mm` : z.voib.length || z.pr >= 30 ? "võib sadada" : "kuiv"}${z.pr >= 5 ? `, sajutõenäosus ${prots(z.pr)}` : ""}</span><span>tuul ${nr(z.W)} m/s, puhang ${nr(z.G)}</span></div>`;
+    return `<div><h3>${nimi}</h3>${ik(z.C, z.ai.length ? "äike" : z.vt.length ? z.liik : "", a >= 6 && a < 18)}<b>${nr(z.min) === nr(z.max) ? "" : nr(z.min) + "…"}${nr(z.max)}°</b><span>${z.vt.length ? `${nr(z.mm, 1)} mm` : z.voib.length || z.pr >= 30 ? "võib sadada" : "kuiv"}${z.pr >= 5 ? `, sajutõenäosus ${prots(z.pr)}` : ""}</span><span>tuul ${nr(z.W)} m/s, puhang ${nr(z.G)}</span></div>`;
   }).join("");
   $("paev").innerHTML = `<div class="pea"><h2>${paevaNimi(valitud, 1)}, ${lkp(valitud)}: ${nr(s.min) === nr(s.max) ? "" : nr(s.min) + "…"}${nr(s.max)}°</h2><span class="kindlus k${s.k}">Usaldusväärsus ${KINDLUS[s.k]}</span></div>
-  <p>${pilv(s.C).replace(/^./, c => c.toUpperCase())}. ${vihm}${tn} Tuul kuni ${nr(s.Wmax)} m/s ${suund(s.D)}, puhanguti ${nr(s.G)} m/s.${s.U >= 1 ? ` UV-indeks kuni ${nr(s.U)}.` : ""}</p>
+  <p>${suur(pilv(s.C))}. ${vihm}${tn}${s.ai.length ? ` Äike on võimalik kell ${vahemikud(s.ai)}.` : ""} Tuul kuni ${nr(s.Wmax)} m/s ${suund(s.D)}, puhanguti ${nr(s.G)} m/s.${s.U >= 1 ? ` UV-indeks kuni ${nr(s.U)}.` : ""}</p>
   <p class="selgitus">${yld ? `Nii kaugele ette ulatub ${kesk.arv} allikat 6-st ja täpsust ei ole kontrollitud. Vaata ainult üldist suunda.` : tv ? `Nii kaugele ette tehtud koondprognoos on 8 tunnil 10-st eksinud temperatuuriga kuni ${nr(tv.p80, 1)}°. Praegu on allikaid ${kesk.arv}.` : stat ? "Selle koha lähedal ei ole piisavalt mõõtmisi, seega on hinnang ainult allikate üksmeele järgi." : "Arvutan allikate täpsust…"}</p>
   <div class="osad">${osad}</div>
   ${yld ? "" : `<h3>Temperatuur tunni kaupa</h3><p class="selgitus">Joon on koondprognoos, sinine ala näitab tõenäolist kõikumist, hallid jooned on üksikud allikad.</p><svg id="graafik" role="img" aria-label="Temperatuuri graafik; samad arvud on allolevas tabelis"></svg>
   <h3>Tunnid</h3>${muutused(l)}${LEGEND}<p class="selgitus">Protsent on tõenäosus, et selle tunni jooksul sajab vähemalt 0,1 mm. ${s.prK ? "See on parandatud varasemate mõõtmiste järgi." : "Selle päeva protsente ei ole mõõtmistega kontrollitud ja need võivad olla liiga kõrged."} „Tundub“ arvestab niiskust ja tuult, aga päikest alles siis, kui see on väga tugev. Talvel näitab see sisuliselt tunnet varjus, päikese käes on soojem.</p>
-  <table class="tunnid"><thead><tr><th>Kell</th><th>Ilm</th><th>Temp.</th><th class="lai">Tundub</th><th class="lai">Pilvi</th><th>Sademed</th><th>Tuul, m/s</th><th>Puhang</th><th class="lai">Usaldusväärsus</th></tr></thead><tbody>${l.map((o, i) => `<tr class="${o === tunnid[0] ? "praegune" : ""}"><td>${String(o.tund).padStart(2, "0")}</td><td>${ikoon(o.C, sajab(o), o.paev, lumi(o))}</td><td${v.T(o.T)}><b>${nr(o.T)}°</b>${i && Math.abs(o.T - l[i - 1].T) >= 1.5 ? `<span class="hype" title="suur muutus tunniga">${o.T > l[i - 1].T ? "▲" : "▼"}</span>` : ""}</td><td class="lai"${v.TT(o.TT)}>${nr(o.TT)}°</td><td class="lai"${v.C(o.C)}>${nr(o.C)}%</td><td${v.P(sajab(o) ? Math.max(.1, o.P) : null)}>${sajab(o) ? `<span class="vihm">${nr(Math.max(.1, o.P), 1)} mm</span> <small>${prots(o.pr)}</small>` : `<small>${prots(o.pr)}</small>`}</td><td${v.W(o.W)}>${nool(o.D)} ${nr(o.W)}</td><td${v.G(o.G)}>${o.G == null ? "–" : nr(o.G)}</td><td class="lai"><span class="kindlus k${o.k}">${KINDLUS[o.k]}</span></td></tr>`).join("")}</tbody></table>`}`;
+  <table class="tunnid"><thead><tr><th>Kell</th><th>Ilm</th><th>Temp.</th><th class="lai">Tundub</th><th class="lai">Pilvi</th><th>Sademed</th><th>Tuul, m/s</th><th>Puhang</th><th class="lai">Usaldusväärsus</th></tr></thead><tbody>${l.map((o, i) => `<tr class="${o === praegune() ? "praegune" : ""}"><td>${String(o.tund).padStart(2, "0")}</td><td>${ik(o.C, mark(o), o.paev)}</td><td${v.T(o.T)}><b>${nr(o.T)}°</b>${i && Math.abs(o.T - l[i - 1].T) >= 1.5 ? `<span class="hype" title="suur muutus tunniga">${o.T > l[i - 1].T ? "▲" : "▼"}</span>` : ""}</td><td class="lai"${v.TT(o.TT)}>${nr(o.TT)}°</td><td class="lai"${v.C(o.C)}>${nr(o.C)}%</td><td${v.P(sajab(o) ? Math.max(.1, o.P) : null)}>${sajab(o) ? `<span class="vihm">${nr(Math.max(.1, o.P), 1)} mm</span> <small>${prots(o.pr)}</small>` : `<small>${prots(o.pr)}</small>`}</td><td${v.W(o.W)}>${nool(o.D)} ${nr(o.W)}</td><td${v.G(o.G)}>${o.G == null ? "–" : nr(o.G)}</td><td class="lai"><span class="kindlus k${o.k}">${KINDLUS[o.k]}</span></td></tr>`).join("")}</tbody></table>`}`;
   graafik(l);
 }
 
@@ -140,18 +175,25 @@ function allikad() {
   const n = l[l.length >> 1].ette, st = stat?.S[naitaja]?.[Math.min(7, n)], w = kaalud(stat, naitaja, n), olemas = MUDELID.map((_, j) => l.some(o => o.allikad[naitaja][j] != null)), sum = w.reduce((s, x, j) => s + (olemas[j] ? x : 0), 0);
   const varv = skaala(naitaja, l.flatMap(o => o.allikad[naitaja])), lahter = x => `<td class="v"${varv(x)}>${x == null ? "–" : naitaja === "P" && x < .05 ? "·" : nr(x, dt)}</td>`;
   const vh = v => v == null ? "–" : naitaja === "P" ? nr(v * 100, 0) + "%" : nr(v, d) + yh, k = st?.koond;
-  $("allikad").innerHTML = `<details id="d1" ${avatud.d1 ? "open" : ""}><summary>Allikate võrdlus</summary>
-  <div class="valik">${Object.entries(N).map(([a, b]) => `<button data-n="${a}" aria-pressed="${a === naitaja}">${b[0]}</button>`).join("")}</div>
+  $("allikad").innerHTML = `<div class="valik">${Object.entries(N).map(([a, b]) => `<button data-n="${a}" aria-pressed="${a === naitaja}">${b[0]}</button>`).join("")}</div>
   <div class="scroll"><table class="vordlus"><thead><tr><th>${nimi}, kell</th><th>Kaal</th><th>${naitaja === "P" ? "Eksis" : "Viga"}</th>${l.map(o => `<th class="v">${o.tund}</th>`).join("")}</tr></thead><tbody>
   <tr class="koond"><td>Koond</td><td></td><td>${k && n <= 7 ? vh(k.viga) : "–"}</td>${l.map(o => lahter(o[naitaja])).join("")}</tr>
   ${MUDELID.map((m, j) => `<tr><td>${m[1]}<br><small>${m[2]}</small></td><td>${olemas[j] && sum ? nr(100 * w[j] / sum) + "%" : "–"}</td><td>${n <= 7 ? vh(k ? k.allikad[j] : st?.viga[j]) : "–"}</td>${l.map(o => lahter(o.allikad[naitaja][j])).join("")}</tr>`).join("")}</tbody></table></div>
-  <p class="selgitus">${naitaja === "T" && stat?.nihe?.some(v => v?.min || v?.max) ? "Koond sisaldab kohalikku parandust ja võib seetõttu olla allikatest soojem või jahedam. " : ""}${naitaja === "T" ? "Sinine on päeva jahedam ja oranž soojem aeg" : "Tugevam värv tähendab suuremat väärtust"}. ${st && n <= 7 ? `Vead on mõõdetud prognoosidel, mis tehti ${n} ${n === 1 ? "päev" : "päeva"} ette.${k ? ` Kõigi allikate lihtne keskmine eksis ${vh(k.lihtne)}.` : ""}${naitaja === "P" && k ? ` Viimase 20 päeva kontrollis tabas koondprognoos ${k.tabas} vihmatundi, ${k.magas} jäi märkamata ja ${k.vale} oli valehäire.` : ""}` : "Selle näitaja või päeva kohta ei ole piisavalt mõõtmisi. Allikate kaalud on siis võrdsed või võetud lühemast prognoosist."}</p></details>
-  <details id="d2" ${avatud.d2 ? "open" : ""}><summary>Kuidas usaldusväärsust arvutatakse</summary>
+  <p class="selgitus">${naitaja === "T" && stat?.nihe?.some(v => v?.min || v?.max) ? "Koond sisaldab kohalikku parandust ja võib seetõttu olla allikatest soojem või jahedam. " : ""}${naitaja === "T" ? "Sinine on päeva jahedam ja oranž soojem aeg" : "Tugevam värv tähendab suuremat väärtust"}. ${st && n <= 7 ? `Vead on mõõdetud prognoosidel, mis tehti ${n} ${n === 1 ? "päev" : "päeva"} ette.${k ? ` Kõigi allikate lihtne keskmine eksis ${vh(k.lihtne)}.` : ""}${naitaja === "P" && k ? ` Viimase 20 päeva kontrollis tabas koondprognoos ${k.tabas} vihmatundi, ${k.magas} jäi märkamata ja ${k.vale} oli valehäire.` : ""}` : "Selle näitaja või päeva kohta ei ole piisavalt mõõtmisi. Allikate kaalud on siis võrdsed või võetud lühemast prognoosist."}</p>`;
+}
+function selgitus() {
+  $("selgitus").innerHTML = `<h3>Kuidas usaldusväärsust arvutatakse</h3>
   <p>${stat?.jaamad.length ? `Võrdlen iga allika varasemaid prognoose (1–7 päeva ette) sellega, mida mõõdeti jaamades ${stat.jaamad.map(j => `${esc(j[0])} (${j[1]} km)`).join(", ")}. Aluseks on viimased ${PAEVI} päeva, ja arvutus uueneb kord päevas.` : !stat ? "Arvutan allikate täpsust. Seni on kõik allikad võrdse kaaluga." : "Selle koha jaoks ei ole mõõtmiste võrdlust praegu olemas, seega on kõik allikad võrdse kaaluga."}</p>
   ${kohalikTekst()}
   <ul><li>Täpsem allikas saab suurema kaalu. Temperatuuril, tuulel, pilvisusel ja sademetel on eraldi kaalud.</li><li>Tabelis olev viga on viimaselt 20 päevalt. Kontrolli jaoks arvutati kaalud ainult varasematest päevadest.</li>
   <li>Kõrge: temperatuuri kõikumine kuni 2,5°, tuulel kuni 2,5 m/s ja vihma näitab kuni 15% allikate kaalust. Keskmine: kuni 4°, 4 m/s ning vihma osas kuni 35% või vähemalt 65%. Muu on madal. Päeva hinnang on tundide keskmine, alates 8. päevast alati madal.</li><li>Vihma täpset kellaaega tabavad allikad halvasti, seepärast ei ole vihmatunni usaldusväärsus kunagi kõrge. Millimeetrid ilmuvad, kui vihma näitab vähemalt pool allikate kaalust.${kaugus(koht.lat, koht.lon, IDAVOOL.lat, IDAVOOL.lon) <= IDAVOOL.km ? " Kui ilm tuleb idast, on siin kuni 3 päeva ette vaja 80%: Estepona jaama 2025.–2026. aasta mõõtmistega vähenes nii valehäirete arv 34-lt 27-le." : ""} Sajutõenäosus tuleb eraldi arvutustest, kus iga keskus arvutab ilma läbi palju kordi veidi erineva algusega. Näitan viie keskuse keskmist (Météo-France seda ei anna). ${vihmaKontroll()}</li>
-  <li>${stat?.aemet ? "Tuntava" : "Puhangute, tuntava"} temperatuuri, tuule suuna ja UV täpsust ei kontrollita. Mõõtejaam võib olla sinu kohast erineva ilmaga, eriti tuule osas.</li></ul></details>`;
+  <li>${stat?.aemet ? "Tuntava" : "Puhangute, tuntava"} temperatuuri, tuule suuna ja UV täpsust ei kontrollita. Mõõtejaam võib olla sinu kohast erineva ilmaga, eriti tuule osas.</li><li>Lume, lörtsi, udu ja UV täpsust ei ole kontrollitud. Äikese kohta vaata lehte „Äike ja välk“.</li></ul>`;
+}
+function margid() {
+  $("margid").innerHTML = `<ul class="margid">${[["äike", "Äike on võimalik. Märk on ainult kuni kolme päeva kohta. Kui märki ei ole, ei tähenda see, et äikest kindlasti ei tule."], ["vihm", "Vihm"], ["lörts", "Lörts või segasadu: osa sajust on vihm, osa lumi."], ["lumi", "Lumi"], ["udu", "Udu: vähemalt kaks allikat näitavad udu."]].map(([a, b]) => `<li>${ik(90, a, 1)}<span>${b}</span></li>`).join("")}</ul>
+  <p><b>Tunnid:</b> telefonis on korraga näha kell 8–20. Teisi tunde näed vasakule või paremale kerides. Praegune tund on heledam.</p>
+  <p><b>Tulbad</b> on saju hulk tunnis, number tulba kohal on millimeetrid. Sinine on vihm, valge lumi, triibuline lörts. Lume hulk on antud sulanud veena. Suure saju juures kasvab tulp aeglasemalt, et ka nõrk sadu oleks näha.</p>
+  <p><b>Protsent</b> on tõenäosus, et selle tunni jooksul sajab vähemalt 0,1 mm.</p><p><b>Kollane küngas</b> on UV-indeks, number on päeva tipu juures.</p><p><b>Tuul</b> on m/s, sulgudes puhang. Nool näitab, kuhu tuul puhub.</p>`;
 }
 // Sajutõenäosuse kontroll ja parandus (parandus.json, arvutatakse iga päev uuesti).
 function vihmaKontroll() {
@@ -170,16 +212,34 @@ function kohalikTekst() {
   <li>Päeva soojim temperatuur eksis keskmiselt ${nr(k.maxV, 1)}° (${k.maxN < 0 ? "prognoos oli enamasti jahedam" : "prognoos oli enamasti soojem"}), öö jahedaim ${nr(k.minV, 1)}°.</li>
   <li>Tuul: ${k.korr >= .8 ? "tuulised ja vaiksed päevad tabas hästi" : k.korr >= .6 ? "tuulised ja vaiksed päevad tabas rahuldavalt" : "tuuliseid ja vaikseid päevi tabas halvasti"} (seos ${nr(k.korr, 2)}, täiuslik on 1). Jaam mõõtis keskmiselt ${nr(k.tuulM, 1)} m/s ja prognoos andis ${nr(k.tuulP, 1)} m/s. Prognoos käib 10 m kõrguse kohta, jaama anduri kõrgus ei ole teada, seega tugevust ennast nii võrrelda ei saa.</li></ul>`;
 }
-function joonista() { ylaosa(); if (!tunnid.length) { for (const i of ["paevad", "paev", "allikad"]) $(i).innerHTML = ""; return; } paevad(); paev(); allikad(); }
+function joonista() {
+  ylaosa(); if (!tunnid.length) { for (const i of ["riba", "paevad", "paev", "allikad"]) $(i).innerHTML = ""; $("kokku").textContent = ""; $("tarnike").hidden = $("paevapealkiri").hidden = true; riba.votm = ""; return; }
+  const kpd = paevaKpd(), uus = riba.votm !== votm(koht) || !kpd.includes(valitud), t = uus ? 0 : tunnid[Math.round($("riba").scrollLeft / cw)]?.t, x = $("riba").scrollLeft; if (uus) valitud = kpd[0]; riba.votm = votm(koht);
+  tunniriba(); paevad(); valiPaev(valitud, uus); if (!uus) { riba.vaikne = Date.now() + 250; $("riba").scrollLeft = x; }
+  lehtUuesti();
+}
+// Lisalehed avanevad allosas olevatest linkidest; telefoni tagasiliigutus sulgeb lehe.
+const LEHED = { paev: () => { paevavalik("L-paev"); paev(); }, allikad: () => { paevavalik("L-allikad"); allikad(); }, selgitus, margid, aike: () => aikeleht() };
+const avatudLeht = () => document.querySelector("dialog.leht[open]");
+function paevavalik(d) { $(d).querySelector(".paevavalik").innerHTML = paevaKpd().slice(0, d === "L-paev" ? 7 : 15).map(kp => `<button data-paev="${kp}" aria-pressed="${kp === valitud}">${paevaNimi(kp)} ${lkp(kp)}</button>`).join(""); }
+function lehtUuesti() { const d = avatudLeht(), n = d?.id.slice(2); if (n && n !== "aike" && LEHED[n] && tunnid.length) LEHED[n](); }
+function avaLeht(n) { const d = $("L-" + n); if (d.open) return; d.showModal(); d.scrollTop = 0; history.pushState({ leht: n }, ""); if (LEHED[n] && (tunnid.length || n === "margid" || n === "aike")) LEHED[n](); }
+function sulgeLeht() { const d = avatudLeht(); if (!d) return; d.close(); if (history.state?.leht) history.back(); }
+addEventListener("popstate", () => { avatudLeht()?.close(); });
+for (const d of document.querySelectorAll("dialog.leht")) d.addEventListener("cancel", e => { if (e.target === d) { e.preventDefault(); sulgeLeht(); } });
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-leht]"), p = e.target.closest("[data-paev]"); if (a) avaLeht(a.dataset.leht); else if (e.target.closest("[data-kinni]")) sulgeLeht();
+  else if (p) { valiPaev(p.dataset.paev, true); lehtUuesti(); }
+});
 aemetAeg();
 function teade(t) { $("teade").hidden = !t; $("teade").textContent = t || ""; }
 
 async function ava(k, vaheta = true) {
   const nr1 = ++jrk; koht = k; malu.p("koht", k); teade("");
   if (vaheta) { tunnid = []; valitud = null; }
-  const stK = "stat7." + votm(k), prK = "prog"; stat = malu.v(stK, null);
+  const stK = "stat7." + votm(k), prK = "prog19"; stat = malu.v(stK, null);
   const vana = malu.v(prK, null); toores = vana && vana.k === votm(k) ? vana.r : null; if (toores) { laetud = vana.aeg; tunnid = koondprognoos(toores, stat); }
-  joonista(); varsked(); if (typeof laeHoiatused === "function") laeHoiatused(k);
+  joonista(); varsked(); try { localStorage.removeItem("ilm.prog"); } catch (e) { } if (typeof laeHoiatused === "function") laeHoiatused(k); if (typeof laeValk === "function") laeValk(k);
   const p1 = prognoos(k).then(r => { if (nr1 !== jrk) return; toores = r; laetud = Date.now(); malu.p(prK, { k: votm(k), aeg: laetud, r }); tunnid = koondprognoos(r, stat); joonista(); })
     .catch(e => { if (nr1 === jrk) { console.error(e); teade(tunnid.length ? "Uut prognoosi ei saanud laadida. Näitan viimast salvestatud prognoosi." : "Prognoosi ei saanud laadida. Kontrolli internetiühendust ja ava koht uuesti."); if (!tunnid.length) $("olek").textContent = ""; } });
   if (!stat || Date.now() - stat.aeg > 864e5) valmisTapsus(k).then(v => v || tapsus(k)).then(async s => { if (nr1 !== jrk) return; malu.p(stK, s); stat = s; await p1; if (toores && nr1 === jrk) { tunnid = koondprognoos(toores, s); joonista(); } })
@@ -191,15 +251,16 @@ let ot, otsijrk = 0, leitud = [];
 $("otsi").oninput = () => { clearTimeout(ot); ot = setTimeout(otsi, 300); };
 async function otsi() {
   const q = $("otsi").value.trim(), n = ++otsijrk, m = q.match(/^(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)$/); $("tulemused").hidden = q.length < 2; if (q.length < 2) return;
+  $("tulemused").innerHTML = "<p style='padding:10px;margin:0'>Otsin…</p>"; leitud = [];
   if (m) { const [la, lo] = [m[1], m[2]].map(s => +(+s.replace(",", ".")).toFixed(2)); leitud = Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [{ nimi: `${nr(la, 2)} / ${nr(lo, 2)}`, lat: la, lon: lo, kus: "koordinaadid" }] : []; }
   else try { const r = await (await lae(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=et&format=json`)).json(); if (n !== otsijrk) return; leitud = (r.results || []).map(x => ({ nimi: x.name, lat: +x.latitude.toFixed(2), lon: +x.longitude.toFixed(2), kus: [x.admin2, x.admin1, x.country].filter(Boolean).join(", ") })); } catch (e) { leitud = []; }
   $("tulemused").innerHTML = leitud.map((x, i) => `<button type="button" data-i="${i}">${esc(x.nimi)} <small>${esc(x.kus)}</small></button>`).join("") || "<p style='padding:10px'>Sellist kohta ei leidnud.</p>";
 }
-const vali = x => { $("tulemused").hidden = true; $("otsi").value = ""; $("otsi").blur(); ava({ nimi: x.nimi, lat: x.lat, lon: x.lon }); };
+const vali = x => { sulgeLeht(); $("tulemused").hidden = true; $("otsi").value = ""; $("otsi").blur(); ava({ nimi: x.nimi, lat: x.lat, lon: x.lon }); };
 $("tulemused").onclick = e => { const b = e.target.closest("button"); if (b) vali(leitud[b.dataset.i]); };
 $("otsing").onsubmit = async e => { e.preventDefault(); clearTimeout(ot); await otsi(); if (leitud[0] && !$("tulemused").hidden) vali(leitud[0]); };
 $("gps").onclick = () => {
-  if (!navigator.geolocation) return teade("See brauser ei anna asukohta.");
+  sulgeLeht(); if (!navigator.geolocation) return teade("See brauser ei anna asukohta.");
   teade("Otsin asukohta…");
   navigator.geolocation.getCurrentPosition(p => ava({ nimi: "Minu asukoht", lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), e => teade(e.code === 1 ? "Asukoha kasutamine ei ole lubatud. Luba see seadme või brauseri seadetes või otsi kohta nime järgi." : "Asukohta ei õnnestunud leida. Proovi uuesti või otsi kohta nime järgi."), { timeout: 15000, maximumAge: 300000 });
 };
@@ -220,17 +281,18 @@ document.addEventListener("keydown", e => { if (kustutatav && e.key === "Escape"
 $("lemmikud").onclick = e => {
   if (hoitud) { hoitud = false; return; } // sõrme tõstmine pärast hoidmist ei ava ega kustuta midagi
   const d = e.target.closest("[data-kustuta]"), b = e.target.closest("[data-i]");
-  if (d) { const k = lemmikud.splice(d.dataset.kustuta, 1)[0]; malu.p("kustutatud", [...malu.v("kustutatud", []).filter(x => votm(x) !== votm(k)), { ...k, t: Date.now(), x: 1 }]); salvestaLemmikud(); naitaKustuta(null); } else if (b) { const k = lemmikud[b.dataset.i]; if (kustutatav) naitaKustuta(null); ava(k); }
+  if (d) { const k = lemmikud.splice(d.dataset.kustuta, 1)[0]; malu.p("kustutatud", [...malu.v("kustutatud", []).filter(x => votm(x) !== votm(k)), { ...k, t: Date.now(), x: 1 }]); salvestaLemmikud(); naitaKustuta(null); } else if (b) { const k = lemmikud[b.dataset.i]; if (kustutatav) naitaKustuta(null); sulgeLeht(); ava(k); }
 };
-$("praegu").onclick = e => { if (e.target.closest("#muudanime")) { $("uusnimi").value = koht.nimi; $("nimeaken").showModal(); $("uusnimi").select(); return; } if (!e.target.closest("#lemmik")) return; if (!lemmikud.some(k => votm(k) === votm(koht))) { lemmikud.push({ nimi: koht.nimi, lat: koht.lat, lon: koht.lon, t: Date.now(), j: Date.now() }); malu.p("kustutatud", malu.v("kustutatud", []).filter(x => votm(x) !== votm(koht))); } salvestaLemmikud(); ylaosa(); }; // siit saab ainult lisada
+$("kohatood").onclick = e => { if (e.target.closest("#muudanime")) { $("uusnimi").value = koht.nimi; $("nimeaken").showModal(); $("uusnimi").select(); return; } if (!e.target.closest("#lemmik")) return; if (!lemmikud.some(k => votm(k) === votm(koht))) { lemmikud.push({ nimi: koht.nimi, lat: koht.lat, lon: koht.lon, t: Date.now(), j: Date.now() }); malu.p("kustutatud", malu.v("kustutatud", []).filter(x => votm(x) !== votm(koht))); } salvestaLemmikud(); ylaosa(); }; // siit saab ainult lisada
 $("nimeaken").querySelector("form").onsubmit = e => {
   const n = $("uusnimi").value.trim().slice(0, 30), k = lemmikud.find(x => votm(x) === votm(koht)); if (e.submitter?.value === "" || !n || !k) return;
   k.nimi = n; k.t = Date.now(); koht = { ...koht, nimi: n }; salvestaLemmikud(); malu.p("koht", koht); ylaosa();
 };
-$("paevad").onclick = e => { const b = e.target.closest("button"); if (b) { valitud = b.dataset.kp; paevad(); paev(); allikad(); } };
+$("paevad").onclick = e => { const b = e.target.closest("button"); if (b) valiPaev(b.dataset.kp, true); };
+$("riba").onscroll = () => { if (Date.now() < riba.vaikne || !tunnid.length) return; const e = $("riba"), o = tunnid[Math.min(tunnid.length - 1, Math.floor((e.scrollLeft + e.clientWidth / 2) / cw))]; if (o && o.kp !== valitud && paevaKpd().includes(o.kp)) valiPaev(o.kp); };
 $("allikad").onclick = e => { const b = e.target.closest("[data-n]"); if (b) { naitaja = b.dataset.n; allikad(); } };
-$("allikad").addEventListener("toggle", e => { avatud[e.target.id] = e.target.open; }, true);
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (tunnid.length) graafik(tunnid.filter(o => o.kp === valitud)); }, 150); });
+let rt, laius = innerWidth; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (!tunnid.length || innerWidth === laius) return; laius = innerWidth; const kp = valitud; tunniriba(); valiPaev(kp, true); lehtUuesti(); }, 150); });
+let naidatud = 0; setInterval(() => { const t = praegune()?.t; if (!document.hidden && t && naidatud && t !== naidatud && toores) { tunnid = koondprognoos(toores, stat); joonista(); } naidatud = t || 0; }, 60e3); // tunni vahetudes liigub märk edasi
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - laetud > 30 * 60e3) ava(koht, false); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(console.error);
 addEventListener("DOMContentLoaded", () => ava(koht)); // kui ka hoiatused.js on laetud
