@@ -34,7 +34,7 @@ jobs:
         id: arvuta
         continue-on-error: true
         run: |
-          node vihm.mjs || echo "HOIATUS: sajutõenäosuse kontroll ebaõnnestus"
+          node parandus.mjs || echo "HOIATUS: sajutõenäosuse parandus ebaõnnestus"
           node arvuta.mjs
       - name: Otsusta, kas saata teade (kõige rohkem üks ööpäevas)
         id: teade

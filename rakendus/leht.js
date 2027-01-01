@@ -24,7 +24,7 @@ const lkp = kp => `${+kp.slice(8)}.${+kp.slice(5, 7)}`;
 function kokku(l) {
   const m = (f, a) => a.reduce((s, o) => s + f(o), 0) / a.length;
   const p = l.filter(o => o.paev), q = p.length ? p : l;
-  return { max: Math.max(...l.map(o => o.T)), min: Math.min(...l.map(o => o.T)), pr: Math.max(0, ...l.map(o => o.pr ?? 0)), prT: l.reduce((a, o) => (o.pr ?? 0) > (a.pr ?? 0) ? o : a).tund, mm: l.reduce((s, o) => s + (sajab(o) ? o.P : 0), 0), vt: l.filter(sajab), voib: l.filter(o => o.osa >= .25 && !sajab(o)), C: m(o => o.C, q), W: m(o => o.W, l), Wmax: Math.max(...l.map(o => o.W)), G: Math.max(...l.map(o => o.G ?? 0)), D: l.reduce((a, o) => o.W > a.W ? o : a).D, U: Math.max(...l.map(o => o.U ?? 0)), k: Math.round(m(o => o.k, l)), paev: p.length > 0, kylm: l.some(sajab) && l.filter(sajab).every(lumi) };
+  return { max: Math.max(...l.map(o => o.T)), min: Math.min(...l.map(o => o.T)), pr: Math.max(0, ...l.map(o => o.pr ?? 0)), prK: l.every(o => o.prK), prT: l.reduce((a, o) => (o.pr ?? 0) > (a.pr ?? 0) ? o : a).tund, mm: l.reduce((s, o) => s + (sajab(o) ? o.P : 0), 0), vt: l.filter(sajab), voib: l.filter(o => o.osa >= .25 && !sajab(o)), C: m(o => o.C, q), W: m(o => o.W, l), Wmax: Math.max(...l.map(o => o.W)), G: Math.max(...l.map(o => o.G ?? 0)), D: l.reduce((a, o) => o.W > a.W ? o : a).D, U: Math.max(...l.map(o => o.U ?? 0)), k: Math.round(m(o => o.k, l)), paev: p.length > 0, kylm: l.some(sajab) && l.filter(sajab).every(lumi) };
 }
 // Värviskaala nagu Excelis: päeva väikseimast suurimani. Väike kõikumine jääb kahvatuks, sest skaalal on vähim ulatus.
 const ULATUS = { T: 6, W: 4, G: 6 };
@@ -95,7 +95,7 @@ function ylaosa() {
 function paevad() {
   const kpd = [...new Set(tunnid.map(o => o.kp))].slice(0, 15); if (!kpd.includes(valitud)) valitud = kpd[0];
   const x = $("paevad").scrollLeft;
-  $("paevad").innerHTML = kpd.map((kp, i) => { const s = kokku(tunnid.filter(o => o.kp === kp)); return `<button data-kp="${kp}" class="${i > 6 ? "uldine" : ""}" aria-pressed="${kp === valitud}"><span>${paevaNimi(kp)}<br>${lkp(kp)}</span>${ikoon(s.C, s.mm >= .2, s.paev, s.kylm)}<b>${nr(s.max)}°</b><span>${nr(s.min)}°</span><span class="mm">${s.mm >= .2 ? nr(s.mm, s.mm < 10 ? 1 : 0) + " mm" : s.pr >= 30 ? "võib sadada" : "kuiv"}</span><span class="mm">${s.pr >= 5 ? prots(s.pr) : "&nbsp;"}</span></button>`; }).join("");
+  $("paevad").innerHTML = kpd.map((kp, i) => { const s = kokku(tunnid.filter(o => o.kp === kp)); return `<button data-kp="${kp}" class="${i > 6 ? "uldine" : ""}" aria-pressed="${kp === valitud}"><span>${paevaNimi(kp)}<br>${lkp(kp)}</span>${ikoon(s.C, s.mm >= .2, s.paev, s.kylm)}<b>${nr(s.max)}°</b><span>${nr(s.min)}°</span><span class="mm">${s.mm >= .2 ? nr(s.mm, s.mm < 10 ? 1 : 0) + " mm" : s.pr >= 30 ? "võib sadada" : "kuiv"}</span><span class="mm">${s.pr >= 5 ? prots(s.pr) + (s.prK ? "" : "*") : "&nbsp;"}</span></button>`; }).join(""); $("tarnike").hidden = !$("paevad").textContent.includes("*");
   $("paevad").scrollLeft = x;
 }
 
@@ -103,7 +103,7 @@ function paev() {
   const l = tunnid.filter(o => o.kp === valitud), s = kokku(l), i = [...new Set(tunnid.map(o => o.kp))].indexOf(valitud), yld = i > 6;
   const kesk = l[l.length >> 1], n = kesk.ette, tv = stat?.S.T?.[Math.min(7, n)]?.koond;
   const vihm = s.vt.length ? `${s.kylm ? "Lund või lörtsi" : "Sadu"} kell ${vahemikud(s.vt)}, kokku umbes ${nr(s.mm, 1)} mm.` : s.voib.length ? `Pigem kuiv, aga osa allikaid näitab sadu kell ${vahemikud(s.voib)}.${s.voib.some(o => o.osa >= .5) ? " Ilm tuleb idast ja siis jääb lubatud vihm siin sageli tulemata." : ""}` : s.pr >= 30 ? "Pigem kuiv, aga võib sadada." : "Kuiv.";
-  const tn = s.pr >= 5 ? ` Sajutõenäosus on suurim kell ${s.prT}: ${prots(s.pr)}.` : "";
+  const tn = s.pr >= 5 ? ` Sajutõenäosus on suurim kell ${s.prT}: ${prots(s.pr)}${s.prK ? "" : " (kontrollimata, võib olla liiga kõrge)"}.` : "";
   const vr = k => l.map(o => o[k]), v = { T: skaala("T", vr("T")), TT: skaala("T", vr("TT")), C: skaala("C", vr("C")), P: skaala("P", l.map(o => sajab(o) ? o.P : 0)), W: skaala("W", vr("W")), G: skaala("G", vr("G")) };
   const osad = [["Öö", 0, 6], ["Hommik", 6, 12], ["Päev", 12, 18], ["Õhtu", 18, 24]].map(([nimi, a, b]) => {
     const q = l.filter(o => o.tund >= a && o.tund < b); if (!q.length) return ""; const z = kokku(q);
@@ -114,7 +114,7 @@ function paev() {
   <p class="selgitus">${yld ? `Nii kaugele ette ulatub ${kesk.arv} allikat 6-st ja täpsust ei ole kontrollitud. Vaata ainult üldist suunda.` : tv ? `Nii kaugele ette tehtud koondprognoos on 8 tunnil 10-st eksinud temperatuuriga kuni ${nr(tv.p80, 1)}°. Praegu on allikaid ${kesk.arv}.` : stat ? "Selle koha lähedal ei ole piisavalt mõõtmisi, seega on hinnang ainult allikate üksmeele järgi." : "Arvutan allikate täpsust…"}</p>
   <div class="osad">${osad}</div>
   ${yld ? "" : `<h3>Temperatuur tunni kaupa</h3><p class="selgitus">Joon on koondprognoos, sinine ala näitab tõenäolist kõikumist, hallid jooned on üksikud allikad.</p><svg id="graafik" role="img" aria-label="Temperatuuri graafik; samad arvud on allolevas tabelis"></svg>
-  <h3>Tunnid</h3>${muutused(l)}${LEGEND}<p class="selgitus">Protsent on tõenäosus, et selle tunni jooksul sajab üle 0,1 mm. „Tundub“ arvestab niiskust ja tuult, aga päikest alles siis, kui see on väga tugev. Talvel näitab see sisuliselt tunnet varjus, päikese käes on soojem.</p>
+  <h3>Tunnid</h3>${muutused(l)}${LEGEND}<p class="selgitus">Protsent on tõenäosus, et selle tunni jooksul sajab vähemalt 0,1 mm. ${s.prK ? "See on parandatud varasemate mõõtmiste järgi." : "Selle päeva protsente ei ole mõõtmistega kontrollitud ja need võivad olla liiga kõrged."} „Tundub“ arvestab niiskust ja tuult, aga päikest alles siis, kui see on väga tugev. Talvel näitab see sisuliselt tunnet varjus, päikese käes on soojem.</p>
   <table class="tunnid"><thead><tr><th>Kell</th><th>Ilm</th><th>Temp.</th><th class="lai">Tundub</th><th class="lai">Pilvi</th><th>Sademed</th><th>Tuul, m/s</th><th>Puhang</th><th class="lai">Usaldusväärsus</th></tr></thead><tbody>${l.map((o, i) => `<tr class="${o === tunnid[0] ? "praegune" : ""}"><td>${String(o.tund).padStart(2, "0")}</td><td>${ikoon(o.C, sajab(o), o.paev, lumi(o))}</td><td${v.T(o.T)}><b>${nr(o.T)}°</b>${i && Math.abs(o.T - l[i - 1].T) >= 1.5 ? `<span class="hype" title="suur muutus tunniga">${o.T > l[i - 1].T ? "▲" : "▼"}</span>` : ""}</td><td class="lai"${v.TT(o.TT)}>${nr(o.TT)}°</td><td class="lai"${v.C(o.C)}>${nr(o.C)}%</td><td${v.P(sajab(o) ? Math.max(.1, o.P) : null)}>${sajab(o) ? `<span class="vihm">${nr(Math.max(.1, o.P), 1)} mm</span> <small>${prots(o.pr)}</small>` : `<small>${prots(o.pr)}</small>`}</td><td${v.W(o.W)}>${nool(o.D)} ${nr(o.W)}</td><td${v.G(o.G)}>${o.G == null ? "–" : nr(o.G)}</td><td class="lai"><span class="kindlus k${o.k}">${KINDLUS[o.k]}</span></td></tr>`).join("")}</tbody></table>`}`;
   graafik(l);
 }
@@ -153,14 +153,11 @@ function allikad() {
   <li>Kõrge: temperatuuri kõikumine kuni 2,5°, tuulel kuni 2,5 m/s ja vihma näitab kuni 15% allikate kaalust. Keskmine: kuni 4°, 4 m/s ning vihma osas kuni 35% või vähemalt 65%. Muu on madal. Päeva hinnang on tundide keskmine, alates 8. päevast alati madal.</li><li>Vihma täpset kellaaega tabavad allikad halvasti, seepärast ei ole vihmatunni usaldusväärsus kunagi kõrge. Millimeetrid ilmuvad, kui vihma näitab vähemalt pool allikate kaalust.${kaugus(koht.lat, koht.lon, IDAVOOL.lat, IDAVOOL.lon) <= IDAVOOL.km ? " Kui ilm tuleb idast, on siin kuni 3 päeva ette vaja 80%: Estepona jaama 2025.–2026. aasta mõõtmistega vähenes nii valehäirete arv 34-lt 27-le." : ""} Sajutõenäosus tuleb eraldi arvutustest, kus iga keskus arvutab ilma läbi palju kordi veidi erineva algusega. Näitan viie keskuse keskmist (Météo-France seda ei anna). ${vihmaKontroll()}</li>
   <li>${stat?.aemet ? "Tuntava" : "Puhangute, tuntava"} temperatuuri, tuule suuna ja UV täpsust ei kontrollita. Mõõtejaam võib olla sinu kohast erineva ilmaga, eriti tuule osas.</li></ul></details>`;
 }
-// Sajutõenäosuse kontroll (vihm.json, GitHub arvutab). Tulemust näidatakse alles siis, kui andmeid on piisavalt.
-let sajukontroll = null;
-fetch("vihm.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(x => { sajukontroll = x; if (x && tunnid.length) allikad(); }).catch(() => { });
+// Sajutõenäosuse kontroll ja parandus (parandus.json, arvutatakse iga päev uuesti).
 function vihmaKontroll() {
-  const eesti = koht.lat > 57.4 && koht.lat < 59.9 && koht.lon > 21.5 && koht.lon < 28.3, q = aemetLahedal(koht).length ? sajukontroll?.ES : eesti ? sajukontroll?.EE : null;
-  if (!q) return "Nende täpsust ei ole siin veel kontrollitud.";
-  if (q.paevi < 21 || q.vihm < 50) return `Nende täpsust hakkasin mõõtma 1.1.2027. Seni on võrreldud ${q.paevi} päeva prognoose ja vihmatunde oli ${q.vihm}. Tulemust näitan, kui on vähemalt 21 päeva ja 50 vihmatundi.`;
-  return `Kontroll ${q.paevi} päeva põhjal, 24 tundi ette: ${q.vahed.filter(v => v.n >= 20).map(v => `kui lubati ${v.a}–${v.b}%, sadas ${nr(v.sadas)}% tundidest`).join("; ")}.`;
+  const l = toores?.sajuparandus, q = l?.[0]; if (!q?.k) return "Nende täpsust ei ole siin kontrollitud, need võivad olla liiga kõrged.";
+  const kp = s => lkp(s) + "." + s.slice(0, 4), paevad = l.map((x, i) => x.k ? ["täna", "homme", "ülehomme"][i] : 0).filter(Boolean);
+  return `Lubatud protsendid olid liiga kõrged, seepärast parandan neid mõõtmiste järgi (${paevad.join(", ")}). Parandus arvutatakse iga päev uuesti. Kontroll ${SAJU_PIIRKOND(koht) === "ES" ? "Gibraltari ja lähedaste AEMETi jaamade" : "Tallinna ja Tartu"} mõõtmistega ${kp(q.algus)}–${kp(q.lopp)}: ${q.vahed.filter(v => v[2] >= 20).map(v => `kui allikad lubasid ${v[0]}–${v[1]}%, sadas ${nr(v[3])}% tundidest`).join("; ")}.${paevad.length < 3 ? " Tärniga päevade protsendid on parandamata, sest nende kohta alles kogun andmeid." : ""}`;
 }
 function kohalikTekst() {
   const q = stat?.aemet; if (q) return `<h3>Kohalik kontroll: ${q.allikas === "AEMET" ? "AEMETi" : "Keskkonnaagentuuri"} jaamad</h3><p>24 tundi ette tehtud koondprognoos võrreldes ööpäevaandmetega ${lkp(q.algus)}–${lkp(q.lopp)}. Tuul on ööpäeva keskmine, puhang päeva tugevaim, m/s.</p>

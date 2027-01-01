@@ -220,9 +220,18 @@ async function idavool(koht) {
   try { const h = (await (await lae(`https://api.open-meteo.com/v1/forecast?latitude=${koht.lat}&longitude=${koht.lon}&hourly=wind_direction_850hPa&models=gfs_seamless&forecast_days=15&timezone=auto&timeformat=unixtime`, 12000)).json()).hourly; return h.time.filter((_, i) => { const d = h.wind_direction_850hPa[i]; return d != null && d >= 45 && d < 135; }); }
   catch (e) { console.warn("idavool", e); return null; } // siis kehtib tavaline reegel
 }
+// Sajutõenäosuse parandus (parandus.json, GitHub arvutab iga päev mõõtmiste järgi uuesti). Kehtib ainult seal ja nii mitu päeva ette, kus seda on kontrollitud.
+const SAJU_PIIRKOND = k => kaugus(k.lat, k.lon, 36.15, -5.35) <= 150 ? "ES" : k.lat > 57.4 && k.lat < 59.9 && k.lon > 21.5 && k.lon < 28.3 ? "EE" : null;
+async function sajuparandus(koht) {
+  const g = SAJU_PIIRKOND(koht); if (!g) return null;
+  try { const r = await fetch((location.protocol === "file:" ? "https://js-stack1.github.io/koondilm/" : "") + "parandus.json", { cache: "no-cache", signal: AbortSignal.timeout(8000) }); return r.ok ? (await r.json())[g] || null : null; }
+  catch (e) { console.warn("sajuparandus", e); return null; }
+}
+const parandaSadu = (k, p) => { const i = Math.min(9, Math.floor(p / 10)), u = p / 10 - i; return 100 * (k[i] * (1 - u) + k[i + 1] * u); };
 async function prognoos(koht) {
   const v = "temperature_2m,apparent_temperature,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,is_day";
-  const [r, ida] = await Promise.all([lae(`https://api.open-meteo.com/v1/forecast?latitude=${koht.lat}&longitude=${koht.lon}&hourly=${v}&models=${MUDELID.map(m => m[0])}&forecast_days=15&timezone=auto&wind_speed_unit=ms&timeformat=unixtime`).then(x => x.json()), idavool(koht)]);
+  const [r, ida, sp] = await Promise.all([lae(`https://api.open-meteo.com/v1/forecast?latitude=${koht.lat}&longitude=${koht.lon}&hourly=${v}&models=${MUDELID.map(m => m[0])}&forecast_days=15&timezone=auto&wind_speed_unit=ms&timeformat=unixtime`).then(x => x.json()), idavool(koht), sajuparandus(koht)]);
+  if (sp) r.sajuparandus = sp;
   if (ida) r.idavool = ida;
   return r;
 }
@@ -235,7 +244,7 @@ function koondprognoos(r, stat) {
   const h = r.hourly, a = n => MUDELID.map(m => h[`${n}_${m[0]}`] || []), nyyd = Date.now(), ida = new Set(r.idavool || []);
   const T = a("temperature_2m"), TT = a("apparent_temperature"), P = a("precipitation"), C = a("cloud_cover"), W = a("wind_speed_10m"), G = a("wind_gusts_10m"), D = a("wind_direction_10m"), U = a("uv_index"), Y = a("is_day"), PR = a("precipitation_probability");
   const fk = new Intl.DateTimeFormat("sv", { timeZone: r.timezone, dateStyle: "short" }), ft = new Intl.DateTimeFormat("en-GB", { timeZone: r.timezone, hour: "2-digit", hourCycle: "h23" });
-  const vahemaluk = {}, kk = (k, n) => vahemaluk[k + n] ||= kaalud(stat, k, n);
+  const tana = Date.parse(fk.format(nyyd)), vahemaluk = {}, kk = (k, n) => vahemaluk[k + n] ||= kaalud(stat, k, n);
   const koik = h.time.map((s, i) => {
     const t = s * 1000, ette = Math.max(1, Math.ceil((t - nyyd) / 864e5)), v = x => x.map(y => y[i] ?? null);
     const o = { t, ette, kp: fk.format(t), tund: +ft.format(t), allikad: { T: v(T), W: v(W), C: v(C), P: v(P) } };
@@ -243,6 +252,7 @@ function koondprognoos(r, stat) {
     o.T = koonda(o.allikad.T, wT); o.TT = koonda(v(TT), wT); o.C = koonda(o.allikad.C, kk("C", ette)); o.W = koonda(o.allikad.W, wW); o.G = koonda(v(G), stat?.S.G ? kk("G", ette) : wW);
     o.P = koonda(o.allikad.P, wP); o.osa = koonda(o.allikad.P, wP, true);
     const pr = v(PR).filter(z => z != null); o.pr = pr.length ? pr.reduce((s, z) => s + z, 0) / pr.length : null; // sajutõenäosus: ansamblite lihtne keskmine
+    const sk = r.sajuparandus?.[Math.round((Date.parse(o.kp) - tana) / 864e5)]?.k; o.prK = !!sk; if (sk && o.pr != null) o.pr = parandaSadu(sk, o.pr); // prK = mõõtmistega kontrollitud
     o.lave = ette <= IDAVOOL.ette && ida.has(s) ? IDAVOOL.osa : .5; // kui suur osa allikatest peab vihma näitama
     let x = 0, y = 0; v(D).forEach((d, j) => { if (d != null) { const w = wW[j] * (o.allikad.W[j] ?? 0); x += w * Math.sin(d * Math.PI / 180); y += w * Math.cos(d * Math.PI / 180); } });
     o.D = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;

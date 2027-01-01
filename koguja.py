@@ -76,7 +76,7 @@ def kogu(voti):
              [[o["indicativo"], o["fecha"]] + [paeva_arv(o.get(n)) for n in ("tmin", "tmax", "prec", "velmedia", "racha")] for o in p], alates)
 
 
-def sajutoen():  # Cloudflare'i salvestatud sajutõenäosused, et neid mõõtmistega võrrelda (vihm.mjs)
+def sajutoen():  # Cloudflare'i salvestatud sajutõenäosused, et neid mõõtmistega võrrelda (parandus.mjs)
     r = urllib.request.Request("https://koondilm-koguja.meteo24.workers.dev/sajutoen", headers={"User-Agent": "koondilm"})
     with urllib.request.urlopen(r, timeout=60) as v:
         read = json.loads(v.read())["read"]
