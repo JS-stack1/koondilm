@@ -10,7 +10,7 @@ async function vihmleht() {
   <div class="mang"><button id="vmangi">▶ Mängi</button><input id="vkaader" type="range" min="0" max="0" value="0" aria-label="Kaardi kellaaeg"></div>
   <div class="ajad"><button data-h="tagasi">2 h tagasi</button><button data-h="nyyd">Praegu</button><button data-h="ette">Ettepoole</button></div>
   <p class="legend"><span><i style="background:linear-gradient(90deg,#88ddee,#0077aa,#ffcc00,#ff4400)"></i>nõrk – tugev sadu</span></p>
-  <p class="selgitus">Suumi kaarti kahe sõrmega, arvutis hiirerulliga. Liiguta lohistades. Punane täpp on ${esc(koht.nimi)}. <b>Kuni 90 minutit ette</b> lükatakse radaripilti edasi saju liikumise järgi. Äkki tekkivat hoovihma see ette ei näe. <b>Sealt kuni 6 tundi ette</b> on kolme ilmamudeli keskmine tunnisadu: see näitab üldist ala kuni ${MUDEL_KM} km kaugusel, mitte täpset vihmapilve.</p>
+  <p class="selgitus">Suumi kaarti kahe sõrmega, arvutis hiirerulliga. Liiguta lohistades. Punane täpp on ${esc(koht.nimi)}. <b>Kuni 90 minutit ette</b> lükatakse radaripilti edasi saju liikumise järgi. Äkki tekkivat hoovihma see ette ei näe. Kõige kindlam on esimene pool tundi. <b>Sealt kuni 6 tundi ette</b> on kolme ilmamudeli keskmine tunnisadu: see näitab üldist ala kuni ${MUDEL_KM} km kaugusel, mitte täpset vihmapilve.</p>
   <p class="selgitus">Kus radarit ei ole, näitab kaart satelliidi hinnangut. Radar: <a href="https://pirateweather.net/">Pirate Weather</a>, <a href="https://librewxr.net/">LibreWXR</a>, Euroopas EUMETNET OPERA (CC BY 4.0). Mudelid: Open-Meteo.com. Kaart: EUMETSAT, Natural Earth.</p>`;
   laeVihm();
 }

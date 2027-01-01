@@ -272,18 +272,52 @@ async function ava(k, vaheta = true) {
   await p1;
 }
 
-let ot, otsijrk = 0, leitud = [];
+// Otsing: linnad ja postiindeksid leiab Open-Meteo, golfiväljakud golf.json (OpenStreetMap, tööriistad/golf.py). Hotelle ja aadresse küsitakse Photonilt ainult nupuvajutusel, sest kiiresti korduvad päringud ta tõkestab.
+let ot, otsijrk = 0, leitud = [], golfid = null;
+const lihtne = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/ß/g, "ss").replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const KOHALIIK = { golf_course: "golfiväljak", aerodrome: "lennujaam", hotel: "hotell", station: "jaam", beach: "rand", marina: "jahisadam", peak: "mägi", restaurant: "restoran", island: "saar" };
+const GOLFISONA = /^(golf\p{L}*|club|klubi|country|course|campo|and|the|de|del|la|el|ja|real)$/u, vahe = (a, b) => kaugus(a.lat, a.lon, b.lat, b.lon);
+const riigiNimi = r => { try { return new Intl.DisplayNames(["et"], { type: "region" }).of(r.toUpperCase()); } catch (e) { return r; } };
+const laeGolf = () => golfid ||= lae("golf.json").then(r => r.json()).then(l => l.map(([nimi, lisa, lat, lon, r]) => { const a = lihtne(nimi).split(" "), t = x => x.map(y => y[0]).join(""); return { nimi, lat, lon, r, n: a.join(" "), s: [...a, ...lihtne(lisa).split(" "), t(a), t(a.filter(x => !/^(and|the|de|del|la|el|of)$/.test(x)))] }; })).catch(e => { golfid = null; console.warn("golf", e); return []; });
+const golfKoht = (x, a) => { const km = vahe(x, a); return { nimi: x.nimi, lat: x.lat, lon: x.lon, kus: ["golfiväljak", riigiNimi(x.r), km < 300 ? `${Math.round(km)} km kohast ${a.nimi}` : ""].filter(Boolean).join(", ") }; };
+async function otsiNimi(q) {
+  const o = lihtne(q), sonad = o.split(" "), oma = sonad.filter(x => !GOLFISONA.test(x)), golfi = sonad.some(x => /^golf/.test(x)), lahim = (l, a) => l.map(x => [vahe(x, a), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const linnad = nimi => lae(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nimi)}&count=6&language=et&format=json`, 9000).then(r => r.json()).then(r => (r.results || []).map(x => ({ nimi: x.name, lat: +x.latitude.toFixed(2), lon: +x.longitude.toFixed(2), kus: [...new Set([x.admin2, x.admin1, x.country].filter(Boolean))].join(", ") })));
+  const [G, l] = await Promise.all([laeGolf(), !oma.length ? [] : linnad(golfi ? oma.join(" ") : q).catch(e => { console.warn("otsing", e); return null; })]);
+  const nime = oma.length && o.length > 2 ? lahim(G.filter(x => oma.every(s => x.s.some(y => y.startsWith(s)))), koht).sort((a, b) => (b.n === o) - (a.n === o) || b.n.startsWith(sonad[0]) - a.n.startsWith(sonad[0])).slice(0, 5) : [];
+  const keskus = !golfi ? null : oma.length ? l?.[0] : koht, lahedal = keskus ? lahim(G.filter(x => vahe(x, keskus) < 40 && !nime.includes(x)), keskus).slice(0, 6) : []; // „golf Estepona“ või ainult „golf“: väljakud lähedal
+  const g = [...nime.map(x => golfKoht(x, koht)), ...lahedal.map(x => golfKoht(x, keskus))], t = l || [], p = !golfi && t[0] && lihtne(t[0].nimi) === lihtne(q.split(",")[0]) ? 1 : 0;
+  const tul = golfi ? [...g, ...t.slice(0, 2)] : [...t.slice(0, p), ...g, ...t.slice(p)]; const yks = tul.filter((x, i) => !tul.slice(0, i).some(y => lihtne(y.nimi) === lihtne(x.nimi) && vahe(x, y) < 5 && y.kus.startsWith("golf") === x.kus.startsWith("golf"))).slice(0, 9); yks.viga = l === null; return yks;
+}
+async function otsiKaardilt(q) { // Photon: umbes 100 km täpsusega lähtekoht toob lähemad ette
+  const oma = lihtne(q).split(" ").filter(x => !GOLFISONA.test(x)), d = await (await lae(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=12&lat=${Math.round(koht.lat)}&lon=${Math.round(koht.lon)}`, 9000)).json(), valik = [];
+  for (const { properties: x, geometry: { coordinates: c } } of d.features) {
+    const tanav = x.osm_key === "highway", nimi = x.name || [x.street, x.housenumber].filter(Boolean).join(" "), t = [x.name, x.street, x.city, x.district, x.county, x.state, x.country, x.housenumber, x.postcode].map(lihtne).join(" ").split(" ");
+    const k = { nimi, lat: +c[1].toFixed(2), lon: +c[0].toFixed(2), kus: [KOHALIIK[x.osm_value] || (tanav ? "tänav" : ""), ...new Set([x.city, x.county, x.countrycode ? riigiNimi(x.countrycode) : x.country])].filter(Boolean).join(", ") };
+    if (nimi && (!oma.length || oma.some(s => t.some(y => y.startsWith(s)))) && !valik.some(y => lihtne(y.nimi) === lihtne(nimi) && vahe(y, k) < 5)) valik.push(k);
+  }
+  return valik.slice(0, 8);
+}
+const otsiTeade = t => `<p style="padding:10px;margin:0">${t}</p>`;
+function naitaLeitud(lopp) { $("tulemused").innerHTML = leitud.map((x, i) => `<button type="button" data-i="${i}">${esc(x.nimi)} <small>${esc(x.kus)}</small></button>`).join("") + lopp; }
+$("otsi").onfocus = () => { laeGolf(); };
 $("otsi").oninput = () => { clearTimeout(ot); ot = setTimeout(otsi, 300); };
 async function otsi() {
-  const q = $("otsi").value.trim(), n = ++otsijrk, m = q.match(/^(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)$/); $("tulemused").hidden = q.length < 2; if (q.length < 2) return;
-  $("tulemused").innerHTML = "<p style='padding:10px;margin:0'>Otsin…</p>"; leitud = [];
-  if (m) { const [la, lo] = [m[1], m[2]].map(s => +(+s.replace(",", ".")).toFixed(2)); leitud = Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [{ nimi: `${nr(la, 2)} / ${nr(lo, 2)}`, lat: la, lon: lo, kus: "koordinaadid" }] : []; }
-  else try { const r = await (await lae(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=et&format=json`)).json(); if (n !== otsijrk) return; leitud = (r.results || []).map(x => ({ nimi: x.name, lat: +x.latitude.toFixed(2), lon: +x.longitude.toFixed(2), kus: [x.admin2, x.admin1, x.country].filter(Boolean).join(", ") })); } catch (e) { leitud = []; }
-  $("tulemused").innerHTML = leitud.map((x, i) => `<button type="button" data-i="${i}">${esc(x.nimi)} <small>${esc(x.kus)}</small></button>`).join("") || "<p style='padding:10px'>Sellist kohta ei leidnud.</p>";
+  const q = $("otsi").value.trim(), n = ++otsijrk, m = q.match(/^(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)$/); $("tulemused").hidden = q.length < 2; leitud = []; if (q.length < 2) return;
+  $("tulemused").innerHTML = otsiTeade("Otsin…");
+  if (m) { const [la, lo] = [m[1], m[2]].map(s => +(+s.replace(",", ".")).toFixed(2)); leitud = Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [{ nimi: `${nr(la, 2)} / ${nr(lo, 2)}`, lat: la, lon: lo, kus: "koordinaadid" }] : []; return naitaLeitud(leitud.length ? "" : otsiTeade("Need koordinaadid ei sobi.")); }
+  const l = await otsiNimi(q); if (n !== otsijrk) return; leitud = l;
+  naitaLeitud((l.viga ? otsiTeade("Linnade otsing praegu ei vasta. Proovi uuesti.") : l.length ? "" : otsiTeade("Selle nimega linna ega golfiväljakut ei leidnud.")) + `<button type="button" id="kaardilt"><b>Otsi kaardilt</b> <small>hotellid, aadressid ja muud kohad</small></button>`);
+}
+async function kaardilt() {
+  const q = $("otsi").value.trim(), n = ++otsijrk; if (q.length < 3) return; $("tulemused").innerHTML = otsiTeade("Otsin kaardilt…");
+  try { const l = await otsiKaardilt(q); if (n !== otsijrk) return; leitud = l; naitaLeitud(l.length ? "" : otsiTeade("Sellist kohta ei leidnud. Kirjuta nimi täpsemalt või lisa linn.")); }
+  catch (e) { console.warn("kaardiotsing", e); if (n === otsijrk) { leitud = []; naitaLeitud(otsiTeade("Kaardiotsing praegu ei vasta. Proovi minuti pärast uuesti.")); } }
 }
 const vali = x => { sulgeLeht(); $("tulemused").hidden = true; $("otsi").value = ""; $("otsi").blur(); ava({ nimi: x.nimi, lat: x.lat, lon: x.lon }); };
-$("tulemused").onclick = e => { const b = e.target.closest("button"); if (b) vali(leitud[b.dataset.i]); };
-$("otsing").onsubmit = async e => { e.preventDefault(); clearTimeout(ot); await otsi(); if (leitud[0] && !$("tulemused").hidden) vali(leitud[0]); };
+$("tulemused").onclick = e => { const b = e.target.closest("button"); if (b?.id === "kaardilt") kaardilt(); else if (b) vali(leitud[b.dataset.i]); };
+$("otsing").onsubmit = async e => { // avab kohe ainult siis, kui vaste on selge; muidu valib kasutaja ise
+  e.preventDefault(); clearTimeout(ot); await otsi(); const q = $("otsi").value; if (!leitud.length) { if ($("kaardilt")) await kaardilt(); return; } if (leitud.length === 1 || lihtne(leitud[0].nimi) === lihtne(q)) vali(leitud[0]); };
 $("gps").onclick = () => {
   sulgeLeht(); if (!navigator.geolocation) return teade("See brauser ei anna asukohta.");
   teade("Otsin asukohta…");
