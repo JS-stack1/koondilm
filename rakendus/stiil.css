@@ -114,6 +114,5 @@ footer{margin-top:28px;font-size:14px;color:var(--vaikne)}
 /* sünkroonimine */
 #synksisu{padding-bottom:16px}
 .nupud,#synkvorm{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-#synkkood{flex:1 1 200px;min-height:44px;padding:0 12px;border:1px solid var(--vaikne);border-radius:10px;background:var(--bg);font-size:16px;text-transform:uppercase}
-#synkkood::placeholder{text-transform:none}
+#synkkood{flex:1 1 200px;min-height:44px;padding:0 12px;border:1px solid var(--vaikne);border-radius:10px;background:var(--bg);font-size:16px}
 #synksisu .kood{font:600 24px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.04em;-webkit-user-select:all;user-select:all}

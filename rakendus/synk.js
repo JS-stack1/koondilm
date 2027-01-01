@@ -1,10 +1,9 @@
-// Lemmikute sünkroonimine seadmete vahel. Kood luuakse seadmes, seda ei saadeta kuhugi ega panda lehe aadressi.
-// Serverisse läheb ainult krüptitud tekst ja koodist arvutatud tunnus; ilma koodita ei saa lemmikuid lugeda.
+// Lemmikute sünkroonimine. Seadmed ühendatakse sama 4-kohalise numbriga, mis annab teisele seadmele edasi pika võtme (kehtib 15 minutit, üks kord).
+// Lemmikud on serveris krüptitud selle pika võtmega. Lehe aadressis ei ole võtit ega lemmikuid, seega jagatud link neid ei sisalda.
 "use strict";
 const TAHED = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", KOODI_PIKKUS = 12, KUSTUTATUD_PAEVI = 365;
-let synkVoti = null, synkTeade = "", synkTeel = null, synkUuesti = false, koodNahtav = false;
-const puhasKood = s => s.toUpperCase().replace(/[^A-Z0-9]/g, ""), ilusKood = k => k.match(/.{1,4}/g).join("-");
-const uusKood = () => [...crypto.getRandomValues(new Uint8Array(KOODI_PIKKUS))].map(b => TAHED[b % 32]).join("");
+let synkVoti = null, synkTeade = "", synkTeel = null, synkUuesti = false, lisan = false, ootaja = null;
+const uusVoti = () => [...crypto.getRandomValues(new Uint8Array(KOODI_PIKKUS))].map(b => TAHED[b % 32]).join("");
 
 async function synkVotmed(kood) { // tunnus ja krüptovõti tulevad koodist eri osadena, tunnusest võtit tuletada ei saa
   if (synkVoti?.kood === kood) return synkVoti;
@@ -33,50 +32,87 @@ function votaYle(l) {
   const k = lemmikud.find(x => votm(x) === votm(koht)); if (k && k.nimi !== koht.nimi) { koht = { ...koht, nimi: k.nimi }; malu.p("koht", koht); }
   ylaosa();
 }
-async function hoidla(x) {
-  const r = await fetch(KOGUJA + "/lemmikud", { method: "POST", body: JSON.stringify(x), cache: "no-store", signal: AbortSignal.timeout(15000) });
-  if (!r.ok && r.status !== 409) throw new Error("HTTP " + r.status); return { ...(await r.json()), vastuolu: r.status === 409 };
+const oota = ms => new Promise(f => setTimeout(f, ms));
+async function saada(tee, x) { // ajutise tõrke korral proovitakse kolm korda
+  for (let i = 0; ; i++) {
+    let r, viga;
+    try { r = await fetch(KOGUJA + tee, { method: "POST", body: JSON.stringify(x), cache: "no-store", signal: AbortSignal.timeout(12000) }); } catch (e) { viga = "võrk: " + (e.name || e); }
+    if (r && (r.ok || r.status === 409)) return { ...(await r.json()), vastuolu: r.status === 409 };
+    if (r && r.status < 500) throw new Error("HTTP " + r.status);
+    if (i >= 2) throw new Error(viga || "HTTP " + r.status);
+    await oota(1000 * (i + 1));
+  }
 }
-async function synkTee(kood, peabOlema) { // loe, ühenda, kirjuta; kui teine seade jõudis vahele, siis uuesti
-  const v = await synkVotmed(kood); let s = await hoidla({ id: v.id });
-  if (peabOlema && !s.rev) throw new Error("kood");
+const hoidla = x => saada("/lemmikud", x);
+
+async function synkTee(voti, sunni) { // loe, ühenda, kirjuta; kui teine seade jõudis vahele, siis uuesti. sunni = kirjuta ka muutuseta, et ootav seade märkaks
+  const v = await synkVotmed(voti); let s = await hoidla({ id: v.id });
   for (let i = 0; i < 4; i++) {
-    const kaug = s.rev ? await lahti(v.voti, s.andmed) : [], l = yhenda(kohalikud(), kaug);
-    if (malu.v("synk", null) !== kood) return; // vahepeal katkestati
+    const kaug = s.rev ? await lahti(v.voti, s.andmed) : [];
+    if (kaug.viide) { if (malu.v("synk", null) === voti) malu.p("synk", kaug.viide); return synkTee(kaug.viide); } // nimekiri koliti teise võtme alla
+    const l = yhenda(kohalikud(), kaug);
+    if (malu.v("synk", null) !== voti) return; // vahepeal katkestati
     if (!samad(l, kohalikud())) votaYle(l);
-    if (s.rev && samad(l, kaug)) return;
+    if (s.rev && !sunni && samad(l, kaug)) return;
     s = await hoidla({ id: v.id, rev: s.rev || 0, andmed: await krypti(v.voti, l) }); if (!s.vastuolu) return;
   }
   throw new Error("vastuolu");
 }
+async function koli() { // vana nimekirja jääb viide uuele, et varem ühendatud seadmed kaasa tuleksid
+  const k = malu.v("synkkoli", null); if (!k) return;
+  const v = await synkVotmed(k.vana), s = await hoidla({ id: v.id }); if (s.rev) { const q = await hoidla({ id: v.id, rev: s.rev, andmed: await krypti(v.voti, { viide: k.uus }) }); if (q.vastuolu) return koli(); }
+  malu.p("synkkoli", null);
+}
 function synki() { // korraga üks; kui vahepeal muudeti, tehakse kohe uuesti
-  const kood = malu.v("synk", null); if (!kood) return Promise.resolve();
+  const voti = malu.v("synk", null); if (!voti) return Promise.resolve();
   if (synkTeel) { synkUuesti = true; return synkTeel; }
-  return synkTeel = synkTee(kood).then(() => { malu.p("synkaeg", Date.now()); synkTeade = ""; }, e => { console.warn("sünkroonimine", e); synkTeade = "Praegu ei saanud sünkroonida. Muudatused on selles seadmes alles ja proovin uuesti, kui lehe järgmine kord avad."; })
+  return synkTeel = synkTee(voti).then(koli).then(() => { malu.p("synkaeg", Date.now()); synkTeade = ""; }, e => { console.warn("sünkroonimine", e); synkTeade = `Praegu ei saanud sünkroonida (${e.message}). Muudatused on selles seadmes alles ja proovin uuesti, kui lehe järgmine kord avad.`; })
     .then(() => { synkTeel = null; naitaSynki(); if (synkUuesti) { synkUuesti = false; return synki(); } });
 }
-function naitaSynki() {
-  const kood = malu.v("synk", null), aeg = malu.v("synkaeg", 0), t = synkTeade ? `<p role="status"><b>${esc(synkTeade)}</b></p>` : "";
-  $("synksisu").innerHTML = kood ? `<p>Selle seadme lemmikud on teiste seadmetega ühised.${aeg ? ` Viimati sünkroonitud ${new Date(aeg).toLocaleString("et", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}.` : ""}</p>${t}
-  ${koodNahtav ? `<p>Ava Koondilm teises seadmes ja sisesta seal see kood:</p><p class="kood">${ilusKood(kood)}</p><p>Ära anna koodi kellelegi, kes ei tohi sinu lemmikuid näha ega muuta.</p>` : ""}
-  <div class="nupud"><button data-s="nayta">${koodNahtav ? "Peida kood" : "Näita koodi"}</button><button data-s="katkesta">Lõpeta selles seadmes</button></div>`
-    : `<p>Lemmikud on praegu ainult selles seadmes. Kui soovid sama nimekirja telefonis ja arvutis, loo ühes seadmes kood ja sisesta see teises. Lehe linki jagades sinu lemmikud kaasa ei lähe.</p>${t}
-  <div class="nupud"><button data-s="loo">Loo kood</button></div>
-  <form id="synkvorm"><input id="synkkood" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Kood teisest seadmest" aria-label="Kood teisest seadmest"><button>Ühenda</button></form>`;
-}
-async function synkAlusta(kood, peabOlema) {
-  const nupud = $("synksisu").querySelectorAll("button"); nupud.forEach(b => b.disabled = true); malu.p("synk", kood);
-  try { if (malu.v("synk", null) !== kood) throw new Error("salvestus"); await synkTee(kood, peabOlema); malu.p("synkaeg", Date.now()); synkTeade = peabOlema ? "Ühendatud." : ""; koodNahtav = !peabOlema; }
-  catch (e) { console.warn("sünkroonimine", e); malu.p("synk", null); synkTeade = e.message === "kood" ? "Sellist koodi ei ole. Kontrolli, kas kõik 12 märki on õiged." : e.message === "salvestus" ? "See brauser ei luba andmeid salvestada (näiteks privaatne aken)." : "Ühendust ei saanud. Proovi mõne aja pärast uuesti."; }
+
+// Ühendamine: esimene seade jääb ootama ({voti, kuni, rev, kood}), teine saab tema võtme.
+async function yhendaSeade(kood) {
+  const oma = malu.v("synk", null), ootel = malu.v("synkootel", null), voti = oma || ootel?.voti || uusVoti(); synkTeade = "";
+  try {
+    const rev = oma ? (await hoidla({ id: (await synkVotmed(oma)).id })).rev : 0, r = await saada("/paar", { kood, voti });
+    if (!r.leitud) { malu.p("synkootel", { voti, kuni: r.kuni, rev, kood }); if (!malu.v("synkootel", null)) throw new Error("see brauser ei luba andmeid salvestada"); lisan = false; ootan(); return; }
+    if (oma) malu.p("synkkoli", { vana: oma, uus: r.leitud });
+    malu.p("synk", r.leitud); malu.p("synkootel", null); lisan = false;
+    try { await synkTee(r.leitud, true); } catch (e) { await oota(1500); await synkTee(r.leitud, true); }
+    await koli(); malu.p("synkaeg", Date.now()); synkTeade = "Seadmed on ühendatud.";
+    for (let i = 1; i <= 20; i++) setTimeout(() => { if (!document.hidden) synki(); }, i * 4000); // ootav seade lisab oma lemmikud mõne sekundi pärast
+  } catch (e) { console.warn("ühendamine", e); synkTeade = e.message === "HTTP 429" ? "Liiga palju katseid. Oota 10 minutit ja proovi uuesti." : `Ühendust ei saanud (${e.message}). Proovi uuesti.`; }
   naitaSynki();
+}
+async function ootan() { // vaatab iga 4 sekundi järel, kas teine seade on tulnud
+  clearTimeout(ootaja); const o = malu.v("synkootel", null); if (!o) return;
+  if (Date.now() > o.kuni) { malu.p("synkootel", null); synkTeade = "Teist seadet ei tulnud 15 minuti jooksul. Proovi uuesti."; naitaSynki(); return; }
+  naitaSynki();
+  if (!document.hidden) try {
+    const s = await hoidla({ id: (await synkVotmed(o.voti)).id });
+    if (s.rev > o.rev && malu.v("synkootel", null)?.voti === o.voti) { malu.p("synk", o.voti); malu.p("synkootel", null); await synki(); if (!synkTeade) synkTeade = "Seadmed on ühendatud."; naitaSynki(); return; }
+  } catch (e) { console.warn("ootan", e); }
+  clearTimeout(ootaja); ootaja = setTimeout(ootan, 4000);
+}
+const numbriVorm = `<form id="synkvorm"><input id="synkkood" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Näiteks 6754" aria-label="Neljakohaline number"><button>Ühenda</button></form>`;
+function naitaSynki() {
+  const voti = malu.v("synk", null), ootel = malu.v("synkootel", null), aeg = malu.v("synkaeg", 0), t = synkTeade ? `<p role="status"><b>${esc(synkTeade)}</b></p>` : "", pooleli = $("synkkood")?.value || "", fookus = document.activeElement?.id === "synkkood";
+  $("synksisu").innerHTML = ootel ? `<p role="status"><b>Ootan teist seadet.</b></p><p>Ava Koondilm teises seadmes ja sisesta samas kohas number:</p><p class="kood">${esc(ootel.kood)}</p><p>Number kehtib kella ${new Date(ootel.kuni).toLocaleTimeString("et", { hour: "2-digit", minute: "2-digit" })}-ni.</p><div class="nupud"><button data-s="loobu">Loobu</button></div>`
+    : voti ? `${t}<p>Selle seadme lemmikud on teiste seadmetega ühised.${aeg ? ` Viimati sünkroonitud ${new Date(aeg).toLocaleString("et", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}.` : ""}</p>
+  ${lisan ? `<p>Vali neljakohaline number ja sisesta see siin. Seejärel sisesta sama number uues seadmes.</p>${numbriVorm}` : ""}<div class="nupud">${lisan ? "" : `<button data-s="lisa">Lisa veel üks seade</button>`}<button data-s="katkesta">Lõpeta selles seadmes</button></div>`
+      : `${t}<p>Et lemmikud oleksid telefonis ja arvutis ühised, vali ise neljakohaline number. Sisesta see siin ja seejärel samas kohas teises seadmes.</p>${numbriVorm}<p>Lehe linki jagades sinu lemmikud kaasa ei lähe.</p>`;
+  if ($("synkkood") && pooleli) $("synkkood").value = pooleli; if (fookus) $("synkkood")?.focus();
 }
 $("synksisu").onclick = e => {
   const s = e.target.closest("[data-s]")?.dataset.s; if (!s) return;
-  if (s === "loo") synkAlusta(uusKood(), false);
-  else if (s === "nayta") { koodNahtav = !koodNahtav; naitaSynki(); }
-  else if (confirm("Lõpetada sünkroonimine selles seadmes? Lemmikud jäävad siia alles.")) { malu.p("synk", null); malu.p("synkaeg", 0); koodNahtav = false; synkTeade = ""; naitaSynki(); }
+  if (s === "lisa") { lisan = true; synkTeade = ""; naitaSynki(); $("synkkood").focus(); }
+  else if (s === "loobu") { clearTimeout(ootaja); malu.p("synkootel", null); synkTeade = ""; naitaSynki(); }
+  else if (confirm("Lõpetada sünkroonimine selles seadmes? Lemmikud jäävad siia alles.")) { malu.p("synk", null); malu.p("synkaeg", 0); lisan = false; synkTeade = ""; naitaSynki(); }
 };
-$("synksisu").onsubmit = e => { e.preventDefault(); const k = puhasKood($("synkkood").value); if (k.length !== KOODI_PIKKUS) { const v = $("synkkood").value; synkTeade = "Koodis peab olema 12 märki."; naitaSynki(); $("synkkood").value = v; return; } synkAlusta(k, true); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) synki(); });
+$("synksisu").onsubmit = async e => {
+  e.preventDefault(); const k = $("synkkood").value.trim(); if (!/^\d{4}$/.test(k)) { synkTeade = "Sisesta neli numbrit."; naitaSynki(); return; }
+  $("synksisu").querySelectorAll("button").forEach(b => b.disabled = true); $("synkkood").value = ""; await yhendaSeade(k);
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { synki(); ootan(); } });
 addEventListener("online", () => synki());
-naitaSynki(); synki();
+naitaSynki(); synki(); ootan();
