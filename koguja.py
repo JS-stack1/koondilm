@@ -9,12 +9,12 @@ nyyd = dt.datetime.now(dt.timezone.utc)
 
 def lae(url, voti=None):
     r = urllib.request.Request(url, headers={"api_key": voti} if voti else {})
-    with urllib.request.urlopen(r, timeout=90) as v:
+    with urllib.request.urlopen(r, timeout=45) as v:
         return v.read()
 
 
 def aemet(tee, voti):
-    for i in range(1, 6):
+    for i in range(1, 4):
         try:
             v = json.loads(lae("https://opendata.aemet.es/opendata/api/" + tee, voti).decode("iso-8859-15"))
             if v.get("estado") != 200:
@@ -23,9 +23,9 @@ def aemet(tee, voti):
                 raise RuntimeError("ootamatu andmete aadress")
             return json.loads(lae(v["datos"]).decode("iso-8859-15"))  # siia võtit ei saadeta
         except Exception:
-            if i == 5:
+            if i == 3:
                 raise
-            time.sleep(20 * i)
+            time.sleep(10 * i)
 
 
 def kaugus(o):
@@ -76,6 +76,13 @@ def kogu(voti):
              [[o["indicativo"], o["fecha"]] + [paeva_arv(o.get(n)) for n in ("tmin", "tmax", "prec", "velmedia", "racha")] for o in p], alates)
 
 
+def sajutoen():  # Cloudflare'i salvestatud sajutõenäosused, et neid mõõtmistega võrrelda (vihm.mjs)
+    r = urllib.request.Request("https://koondilm-koguja.meteo24.workers.dev/sajutoen", headers={"User-Agent": "koondilm"})
+    with urllib.request.urlopen(r, timeout=60) as v:
+        read = json.loads(v.read())["read"]
+    salvesta("sajutoen.csv", ["jaam", "paev", "algus_utc", "protsendid"], read, (nyyd - dt.timedelta(days=HOIA)).strftime("%Y-%m-%d"))
+
+
 def pilvest():  # Cloudflare'i koguja (iga 30 minuti järel) täidab lüngad, kui GitHub jätab käivitusi vahele
     r = urllib.request.Request("https://koondilm-koguja.meteo24.workers.dev/tunnid", headers={"User-Agent": "koondilm"})
     with urllib.request.urlopen(r, timeout=60) as v:
@@ -111,6 +118,10 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"HOIATUS Cloudflare: {type(e).__name__}: {e}")
     try:
+        sajutoen()
+    except Exception as e:
+        print(f"HOIATUS sajutõenäosus: {type(e).__name__}: {e}")
+    try:
         voti = os.environ.get("AEMET_KEY", "").strip()
         if not voti:
             raise RuntimeError("AEMET_KEY puudub")
@@ -119,6 +130,6 @@ if __name__ == "__main__":
         print(f"VIGA: {type(e).__name__}: {e}")
         viga = 1
     viimane = tee_fail()
-    # üksik tõrge ei ole viga: AEMET hoiab tunniandmeid umbes 12 tundi ja järgmine käivitus täidab lünga
-    vana = not viimane or viimane < (nyyd - dt.timedelta(hours=8)).strftime("%Y-%m-%dT%H")
+    # üksik tõrge ei ole viga: mõõtmised tulevad Cloudflare'i kogujast, mis kasutab vajadusel AEMETi veebilehte
+    vana = not viimane or viimane < (nyyd - dt.timedelta(hours=24)).strftime("%Y-%m-%dT%H")
     sys.exit(1 if viga and vana else 0)

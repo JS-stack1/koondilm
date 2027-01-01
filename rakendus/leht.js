@@ -150,8 +150,17 @@ function allikad() {
   <p>${stat?.jaamad.length ? `Võrdlen iga allika varasemaid prognoose (1–7 päeva ette) sellega, mida mõõdeti jaamades ${stat.jaamad.map(j => `${esc(j[0])} (${j[1]} km)`).join(", ")}. Aluseks on viimased ${PAEVI} päeva, ja arvutus uueneb kord päevas.` : !stat ? "Arvutan allikate täpsust. Seni on kõik allikad võrdse kaaluga." : "Selle koha jaoks ei ole mõõtmiste võrdlust praegu olemas, seega on kõik allikad võrdse kaaluga."}</p>
   ${kohalikTekst()}
   <ul><li>Täpsem allikas saab suurema kaalu. Temperatuuril, tuulel, pilvisusel ja sademetel on eraldi kaalud.</li><li>Tabelis olev viga on viimaselt 20 päevalt. Kontrolli jaoks arvutati kaalud ainult varasematest päevadest.</li>
-  <li>Kõrge: temperatuuri kõikumine kuni 2,5°, tuulel kuni 2,5 m/s ja vihma näitab kuni 15% allikate kaalust. Keskmine: kuni 4°, 4 m/s ning vihma osas kuni 35% või vähemalt 65%. Muu on madal. Päeva hinnang on tundide keskmine, alates 8. päevast alati madal.</li><li>Vihma täpset kellaaega tabavad allikad halvasti, seepärast ei ole vihmatunni usaldusväärsus kunagi kõrge. Millimeetrid ilmuvad, kui vihma näitab vähemalt pool allikate kaalust. Sajutõenäosus tuleb eraldi arvutustest, kus iga keskus arvutab ilma läbi palju kordi veidi erineva algusega. Näitan viie keskuse keskmist (Météo-France seda ei anna). Vanu tõenäosusi arhiivis ei ole, seega nende täpsust ei ole kontrollitud.</li>
+  <li>Kõrge: temperatuuri kõikumine kuni 2,5°, tuulel kuni 2,5 m/s ja vihma näitab kuni 15% allikate kaalust. Keskmine: kuni 4°, 4 m/s ning vihma osas kuni 35% või vähemalt 65%. Muu on madal. Päeva hinnang on tundide keskmine, alates 8. päevast alati madal.</li><li>Vihma täpset kellaaega tabavad allikad halvasti, seepärast ei ole vihmatunni usaldusväärsus kunagi kõrge. Millimeetrid ilmuvad, kui vihma näitab vähemalt pool allikate kaalust. Sajutõenäosus tuleb eraldi arvutustest, kus iga keskus arvutab ilma läbi palju kordi veidi erineva algusega. Näitan viie keskuse keskmist (Météo-France seda ei anna). ${vihmaKontroll()}</li>
   <li>${stat?.aemet ? "Tuntava" : "Puhangute, tuntava"} temperatuuri, tuule suuna ja UV täpsust ei kontrollita. Mõõtejaam võib olla sinu kohast erineva ilmaga, eriti tuule osas.</li></ul></details>`;
+}
+// Sajutõenäosuse kontroll (vihm.json, GitHub arvutab). Tulemust näidatakse alles siis, kui andmeid on piisavalt.
+let sajukontroll = null;
+fetch("vihm.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(x => { sajukontroll = x; if (x && tunnid.length) allikad(); }).catch(() => { });
+function vihmaKontroll() {
+  const eesti = koht.lat > 57.4 && koht.lat < 59.9 && koht.lon > 21.5 && koht.lon < 28.3, q = aemetLahedal(koht).length ? sajukontroll?.ES : eesti ? sajukontroll?.EE : null;
+  if (!q) return "Nende täpsust ei ole siin veel kontrollitud.";
+  if (q.paevi < 21 || q.vihm < 50) return `Nende täpsust hakkasin mõõtma 1.1.2027. Seni on võrreldud ${q.paevi} päeva prognoose ja vihmatunde oli ${q.vihm}. Tulemust näitan, kui on vähemalt 21 päeva ja 50 vihmatundi.`;
+  return `Kontroll ${q.paevi} päeva põhjal, 24 tundi ette: ${q.vahed.filter(v => v.n >= 20).map(v => `kui lubati ${v.a}–${v.b}%, sadas ${nr(v.sadas)}% tundidest`).join("; ")}.`;
 }
 function kohalikTekst() {
   const q = stat?.aemet; if (q) return `<h3>Kohalik kontroll: ${q.allikas === "AEMET" ? "AEMETi" : "Keskkonnaagentuuri"} jaamad</h3><p>24 tundi ette tehtud koondprognoos võrreldes ööpäevaandmetega ${lkp(q.algus)}–${lkp(q.lopp)}. Tuul on ööpäeva keskmine, puhang päeva tugevaim, m/s.</p>

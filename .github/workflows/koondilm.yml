@@ -33,7 +33,16 @@ jobs:
       - name: Arvuta allikate täpsus
         id: arvuta
         continue-on-error: true
-        run: node arvuta.mjs
+        run: |
+          node vihm.mjs || echo "HOIATUS: sajutõenäosuse kontroll ebaõnnestus"
+          node arvuta.mjs
+      - name: Otsusta, kas saata teade (kõige rohkem üks ööpäevas)
+        id: teade
+        if: steps.kogu.outcome == 'failure' || steps.arvuta.outcome == 'failure'
+        run: |
+          vana=$(cat andmed/teade.txt 2>/dev/null || echo 0)
+          nyyd=$(date +%s)
+          if [ $((nyyd - vana)) -gt 86400 ]; then echo "$nyyd" > andmed/teade.txt; echo "saada=1" >> "$GITHUB_OUTPUT"; fi
       - name: Salvesta mõõtmised
         run: |
           git config user.name "github-actions[bot]"
@@ -47,5 +56,5 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
       - name: Anna teada, kui andmete kogumine või arvutus ebaõnnestus
-        if: steps.kogu.outcome == 'failure' || steps.arvuta.outcome == 'failure'
+        if: steps.teade.outputs.saada == '1'
         run: exit 1
