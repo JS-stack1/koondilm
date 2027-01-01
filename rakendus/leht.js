@@ -316,6 +316,7 @@ async function otsi() {
   if (m) { const [la, lo] = [m[1], m[2]].map(s => +(+s.replace(",", ".")).toFixed(2)); leitud = Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [{ nimi: `${nr(la, 2)} / ${nr(lo, 2)}`, lat: la, lon: lo, kus: "koordinaadid" }] : []; return naitaLeitud(leitud.length ? "" : otsiTeade("Need koordinaadid ei sobi.")); }
   const l = await otsiNimi(q); if (n !== otsijrk) return; leitud = l;
   naitaLeitud((l.viga ? otsiTeade("Linnade otsing praegu ei vasta. Proovi uuesti.") : l.length ? "" : otsiTeade("Selle nimega linna ega golfiväljakut ei leidnud.")) + `<button type="button" id="kaardilt"><b>Otsi kaardilt</b> <small>hotellid, aadressid ja muud kohad</small></button>`);
+  if (!l.length && !l.viga && q.length >= 4) { $("kaardilt").disabled = true; $("kaardilt").innerHTML = "Otsin kaardilt…"; setTimeout(() => { if (n === otsijrk) kaardilt(); }, 900); } // otsib ise edasi, kui kirjutamine on lõppenud
 }
 async function kaardilt() {
   const q = $("otsi").value.trim(), n = ++otsijrk; if (q.length < 3) return; $("tulemused").innerHTML = otsiTeade("Otsin kaardilt…");

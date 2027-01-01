@@ -83,6 +83,30 @@ def sajutoen():  # Cloudflare'i salvestatud sajutõenäosused, et neid mõõtmis
     salvesta("sajutoen.csv", ["jaam", "paev", "algus_utc", "protsendid"], read, (nyyd - dt.timedelta(days=HOIA)).strftime("%Y-%m-%d"))
 
 
+# Samad kohad ja mudelid nagu Workeris (worker.js, SAJU_KOHAD)
+SAJU_KOHAD = [["6058I", 36.417, -5.155], ["6076X", 36.484, -4.953], ["6069X", 36.544, -5.025], ["6057X", 36.378, -5.26], ["6083X", 36.483, -4.74], ["6050X", 36.519, -5.319], ["6056X", 36.273, -5.284], ["6042I", 36.436, -5.395], ["6045X", 36.633, -5.203], ["6040X", 36.544, -5.386], ["6143X", 36.658, -4.761], ["6032X", 36.75, -5.169], ["5911X", 36.76, -5.375], ["AJHARK01", 59.398, 24.603], ["AJTART01", 58.264, 26.461], ["AJPARN01", 58.385, 24.485]]
+SAJU_MUDELID = "ecmwf_ifs,icon_seamless,meteofrance_seamless,gfs_seamless,ukmo_seamless,gem_seamless"
+
+
+def sajutoen_varu():  # kui Cloudflare ei ole tänaseid tõenäosusi salvestanud, küsitakse need siit otse; hiljem neid enam kuskilt ei saa
+    tana = nyyd.strftime("%Y-%m-%d")
+    if nyyd.hour < 2 or any(r[1] == tana for r in loe("sajutoen.csv")):
+        return
+    u = ("https://api.open-meteo.com/v1/forecast?latitude=" + ",".join(str(k[1]) for k in SAJU_KOHAD) + "&longitude=" + ",".join(str(k[2]) for k in SAJU_KOHAD)
+         + f"&hourly=precipitation_probability&models={SAJU_MUDELID}&forecast_days=8&timezone=UTC")
+    algus, read = (nyyd + dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H"), []
+    for k, x in zip(SAJU_KOHAD, json.loads(lae(u))):
+        h = x["hourly"]
+        i0, v, tn = h["time"].index(algus + ":00"), [a for n, a in h.items() if n != "time"], []
+        for i in range(i0, i0 + 168):
+            p = [a[i] for a in v if i < len(a) and a[i] is not None]
+            tn.append(str(math.floor(sum(p) / len(p) + .5)) if p else "-")
+        if any(y != "-" for y in tn):
+            read.append([k[0], tana, algus, " ".join(tn)])
+    print("sajutõenäosus: Cloudflare jättis vahele, küsisin otse")
+    salvesta("sajutoen.csv", ["jaam", "paev", "algus_utc", "protsendid"], read)
+
+
 def pilvest():  # Cloudflare'i koguja (iga 30 minuti järel) täidab lüngad, kui GitHub jätab käivitusi vahele
     r = urllib.request.Request("https://koondilm-koguja.meteo24.workers.dev/tunnid", headers={"User-Agent": "koondilm"})
     with urllib.request.urlopen(r, timeout=60) as v:
@@ -122,6 +146,10 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"HOIATUS sajutõenäosus: {type(e).__name__}: {e}")
     try:
+        sajutoen_varu()
+    except Exception as e:
+        print(f"HOIATUS sajutõenäosuse varu: {type(e).__name__}: {e}")
+    try:
         voti = os.environ.get("AEMET_KEY", "").strip()
         if not voti:
             raise RuntimeError("AEMET_KEY puudub")
@@ -132,4 +160,11 @@ if __name__ == "__main__":
     viimane = tee_fail()
     # üksik tõrge ei ole viga: mõõtmised tulevad Cloudflare'i kogujast, mis kasutab vajadusel AEMETi veebilehte
     vana = not viimane or viimane < (nyyd - dt.timedelta(hours=24)).strftime("%Y-%m-%dT%H")
-    sys.exit(1 if viga and vana else 0)
+    viimane_saju = max((r[1] for r in loe("sajutoen.csv")), default="")
+    saju_vana = viimane_saju < (nyyd - dt.timedelta(days=2)).strftime("%Y-%m-%d")
+    try:
+        par = (nyyd.timestamp() - json.loads((ANDMED / "parandus.json").read_text(encoding="utf-8"))["aeg"] / 1000) / 3600
+    except Exception:
+        par = 999
+    print(f"kontroll: mõõtmised {'VANAD' if vana else 'korras'} ({viimane}), sajutõenäosused {'VANAD' if saju_vana else 'korras'} ({viimane_saju}), parandus {'VANA' if par > 48 else 'korras'} ({par:.0f} h)")
+    sys.exit(1 if vana or saju_vana or par > 48 else 0)
