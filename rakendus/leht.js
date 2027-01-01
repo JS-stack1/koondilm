@@ -90,10 +90,16 @@ addEventListener("touchstart", e => { tomme = scrollY <= 0 && e.touches.length =
 addEventListener("touchmove", e => { if (!tomme) return; const x = e.touches[0].clientX - tomme[0], y = e.touches[0].clientY - tomme[1]; tomme[2] = y > Math.abs(x) * 1.5 ? y : 0; $("info").classList.toggle("tombab", tomme[2] > TOMME); }, { passive: true });
 addEventListener("touchend", () => { if (tomme?.[2] > TOMME) naitaInfo(true); tomme = null; $("info").classList.remove("tombab"); }, { passive: true });
 $("praegu").onclick = e => { if (e.target.closest("#infonupp")) $("info").classList.contains("lahti") ? peidaInfo() : naitaInfo(false); };
+// Lemmikud on kahes osas: Eesti ja Mujal. Avaneb see osa, kus on praegu avatud koht. Piir on lihtsustatud, punktid on [laius, pikkus].
+const EESTI_PIIR = [[57.55, 23.9], [57.87, 24.35], [57.88, 24.45], [57.98, 24.83], [58.05, 25], [58.07, 25.28], [57.99, 25.32], [57.92, 25.6], [57.85, 25.98], [57.785, 26.03], [57.72, 26.2], [57.62, 26.5], [57.53, 26.55], [57.56, 26.7], [57.52, 26.9], [57.51, 27.35], [57.6, 27.33], [57.69, 27.41], [57.79, 27.53], [57.85, 27.58], [57.84, 27.85], [57.97, 27.72], [58.1, 27.5], [58.33, 27.56], [58.8, 27.5], [58.98, 27.73], [59.15, 27.9], [59.28, 28.12], [59.38, 28.205], [59.48, 28.06], [59.9, 27.5], [59.9, 24], [59.6, 22.5], [59.3, 21.5], [58, 21.5], [57.85, 21.9], [57.7, 23.2]];
+const onEesti = k => { let r = false; EESTI_PIIR.forEach((a, i) => { const b = EESTI_PIIR.at(i - 1); if ((a[1] > k.lon) !== (b[1] > k.lon) && k.lat < (b[0] - a[0]) * (k.lon - a[1]) / (b[1] - a[1]) + a[0]) r = !r; }); return r; };
+let jagu = null; // null = avatud koha järgi
 const suur = s => s.replace(/^./, c => c.toUpperCase());
 function ylaosa() {
   document.querySelectorAll(".kohanupp").forEach(b => { b.innerHTML = `<span>${esc(koht.nimi)}</span>`; b.setAttribute("aria-label", `${koht.nimi}. Vaheta kohta`); });
-  $("lemmikud").innerHTML = lemmikud.map((k, i) => `<button data-i="${i}" aria-current="${votm(k) === votm(koht)}">${esc(k.nimi)}</button>${kustutatav === votm(k) ? `<button class="kustuta" data-kustuta="${i}" aria-label="Kustuta lemmik ${esc(k.nimi)}">Kustuta</button>` : ""}`).join("") || "<p>Lemmikuid veel ei ole.</p>";
+  const kodus = lemmikud.map(onEesti), jagatud = kodus.includes(true) && kodus.includes(false), vaade = jagu ?? onEesti(koht), mitu = e => kodus.filter(x => x === e).length;
+  $("lemmikujagu").hidden = !jagatud; $("lemmikujagu").innerHTML = [[true, "Eesti"], [false, "Mujal"]].map(([e, n]) => `<button data-jagu="${+e}" aria-pressed="${vaade === e}">${n} (${mitu(e)})</button>`).join("");
+  $("lemmikud").innerHTML = lemmikud.map((k, i) => jagatud && kodus[i] !== vaade ? "" : `<button data-i="${i}" aria-current="${votm(k) === votm(koht)}">${esc(k.nimi)}</button>${kustutatav === votm(k) ? `<button class="kustuta" data-kustuta="${i}" aria-label="Kustuta lemmik ${esc(k.nimi)}">Kustuta</button>` : ""}`).join("") || "<p>Lemmikuid veel ei ole.</p>";
   const o = praegune(), on = lemmikud.some(k => votm(k) === votm(koht));
   $("kohatood").innerHTML = `<h3>Avatud koht: ${esc(koht.nimi)}</h3><p>${on ? `★ Lemmik <button id="muudanime">Muuda nime</button>` : `<button id="lemmik">☆ Lisa lemmikuks</button>`}</p>`;
   if (!o) { $("praegu").innerHTML = `<p id="olek">Laen prognoosi…</p>`; $("aikeoht").hidden = true; return; }
@@ -145,6 +151,21 @@ function paevad() {
   e.scrollLeft = x; $("tarnike").hidden = !e.textContent.includes("*"); $("tarnike").textContent = "* Kontrollimata protsent, võib olla liiga kõrge.";
 }
 
+// Tabeli selgitused. Allikad: Open-Meteo dokumentatsioon (pilvekihid, päikesepaiste, rõhk), NASA (pilvede läbipaistvus), NWS (kastepunkt, CAPE), Met Office (õhurõhk).
+const TABELISELGITUS = `<p>Värvid võrdlevad sama päeva tunde omavahel.</p>
+<h3>Mida näitajad tähendavad</h3><dl>
+<dt>Pilvede kõrgus</dt><dd>Madalad pilved on kuni 3 km kõrgusel, siia kuulub ka udu. Keskmised on 3–8 km ja kõrged üle 8 km kõrgusel. Paksud madalad pilved varjavad päikese, õhukesed kõrged pilved lasevad suurema osa valgusest läbi. Protsent näitab, kui suur osa taevast on selle kihiga kaetud. Kihid võivad olla üksteise kohal, seepärast ei anna nende summa kogu pilvisust.</dd>
+<dt>Päikest</dt><dd>Päikesepaiste minutid selles tunnis.</dd>
+<dt>Niiskus</dt><dd>Kui suur osa on õhus veeauru võrreldes sellega, mida see õhk samal temperatuuril kõige rohkem mahutab. Jahe õhk mahutab vähem, seepärast on protsent öösel tavaliselt suurem kui päeval. 100% lähedal võib tekkida udu või kaste.</dd>
+<dt>Kastepunkt</dt><dd>Temperatuur, milleni õhk peab jahtuma, et niiskus oleks 100%. See näitab paremini kui protsent, kas õhk tundub rõske. Suvel on alla 13° kuiv ja mugav, 13–18° juba niiske ja üle 18° lämbe. Kui temperatuur langeb kastepunktini, võib tekkida udu või kaste.</dd>
+<dt>Õhurõhk</dt><dd>Arvutatud merepinna kõrgusele, et eri kohti saaks võrrelda. Kõrge rõhk toob enamasti püsivama ja kuivema ilma, madal rõhk muutlikuma ja sajusema. Muutus tundide jooksul ütleb rohkem kui üks arv: kiire langus tähendab sageli, et ilm halveneb.</dd>
+<dt>CAPE**</dt><dd>Kui palju on õhus energiat, millest äike saab kasvada. Alla 1000 on nõrk, 1000–2500 mõõdukas, 2500–4000 tugev ja üle 4000 väga tugev. Piirid sõltuvad kohast ja aastaajast. Suur arv üksi äikest ei tähenda ja äike on võimalik ka väikese arvuga.</dd>
+<dt>Usaldusväärsus</dt><dd>Kui kindel on selle tunni prognoos. Kõrge: temperatuuri kõikumine on kuni 2,5°, tuulel kuni 2,5 m/s ja vihma näitab kuni 15% allikatest. Keskmine: kuni 4°, kuni 4 m/s ning vihma näitab kuni 35% või vähemalt 65%. Muu on madal. Loeb kõige nõrgem kolmest. Vihmatund ei ole kunagi kõrge ja umbes 8. päevast alates on hinnang alati madal.</dd></dl>
+<h3>Kuidas arvud saadakse</h3><ul>
+<li><b>Temperatuur, tuul, sadu ja pilved</b> on kuni kuue ilmamudeli kaalutud keskmine. Mudel, mis on siin varem vähem eksinud, loeb rohkem. Kui võrdlust mõõtmistega ei ole, loevad kõik võrdselt. Pilvekihtidel on sama kaal mis kogu pilvisusel.</li>
+<li><b>Päikesepaiste, niiskus, kastepunkt, õhurõhk, nähtavus ja CAPE</b> on nende mudelite tavaline keskmine, mis seda näitajat annavad. Nende täpsust ma mõõtmistega ei kontrolli.</li>
+<li><b>Usaldusväärsuse kõikumine</b> on suurem kahest: kui palju on prognoosid siin varem eksinud või kui palju mudelid praegu üksteisest erinevad.</li>
+<li>Mida kaugem päev, seda vähem mudeleid sinna ulatub.</li></ul>`;
 // Päeva tabel. Lisanäitajad (pilvekihid, niiskus, rõhk jm) laaditakse alles siis, kui tabel avatakse. Need on allikate keskmised, nende täpsust ei kontrollita.
 const LISA = ["cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "sunshine_duration", "relative_humidity_2m", "dew_point_2m", "pressure_msl", "visibility"];
 let lisa = null, lisaTeel = "", tabelKoht = "";
@@ -171,8 +192,7 @@ function paev() {
     ["Niiskus<br>%", q => `<td>${a(q.n)}</td>`], ["Kaste-<br>punkt °C", q => `<td>${a(q.kp, 0, "°")}</td>`], ["Õhurõhk<br>hPa", q => `<td>${a(q.r)}</td>`], ["Nähtavus<br>km", q => `<td>${q.v == null ? "–" : q.v >= 2e4 ? "üle 20" : nr(q.v / 1000, q.v < 1e4 ? 1 : 0)}</td>`],
     ["CAPE**<br>J/kg", q => `<td>${a(q.c)}</td>`], ["Usaldus-<br>väärsus", q => `<td><span class="kindlus k${q.o.k}">${KINDLUS[q.o.k]}</span></td>`]];
   $("paev").innerHTML = `${lisa?.koht === votm(koht) && lisa.viga ? `<p role="status">Osa näitajaid ei saanud laadida.</p>` : ""}<div class="suurtabel" tabindex="0" role="region" aria-label="Päeva tabel, keritav"><table class="tunnid"><thead><tr>${V.map(c => `<th scope="col">${c[0]}</th>`).join("")}</tr></thead><tbody>${R.map(q => `<tr class="${q.o === n ? "praegune" : ""}">${V.map(c => c[1](q)).join("")}</tr>`).join("")}</tbody></table></div>
-  <div class="selgitus tabelimark">${l.some(o => o.pr >= 5 && !o.prK) ? "<p>* Kontrollimata protsent, võib olla liiga kõrge.</p>" : ""}<p>** CAPE näitab, kui palju on õhus äikese jaoks energiat. Alla 1000 on nõrk, 1000–2500 mõõdukas, 2500–4000 tugev ja üle 4000 väga tugev. Suur arv üksi äikest veel ei tähenda.</p>
-  <p>Madalad pilved varjavad päikese rohkem, õhukesed kõrged pilved lasevad suurema osa valgusest läbi. „Päikest“ on päikesepaiste minutid selles tunnis. Värvid võrdlevad sama päeva tunde omavahel.</p></div>`;
+  <div class="selgitus tabelimark">${l.some(o => o.pr >= 5 && !o.prK) ? "<p>* Kontrollimata protsent, võib olla liiga kõrge.</p>" : ""}${TABELISELGITUS}</div>`;
   const u = $("paev").querySelector(".suurtabel"); if (sama) { u.scrollLeft = x; u.scrollTop = yy; } else { const r = u.querySelector(".praegune"); if (r) u.scrollTop = Math.max(0, r.offsetTop - u.querySelector("thead").offsetHeight - 2); }
   tabelKoht = votm(koht) + valitud; laeLisa();
 }
@@ -236,7 +256,7 @@ const KAARDID = ["aike", "vihm"];
 function lehtUuesti() { // uuendab kõik avatud lehed; kaart laaditakse uuesti ainult siis, kui koht vahetus
   for (const d of virn) { const n = d.id.slice(2); if (!LEHED[n]) continue; if (KAARDID.includes(n)) { if (kaardiKoht !== votm(koht)) { kaardiKoht = votm(koht); LEHED[n](); } } else if (tunnid.length) LEHED[n](); }
 }
-function avaLeht(n) { const d = $("L-" + n); if (d.open) return; d.showModal(); d.scrollTop = 0; virn.push(d); history.pushState({ leht: n, sygavus: virn.length }, ""); if (KAARDID.includes(n)) kaardiKoht = votm(koht); if (n === "paev") tabelKoht = ""; if (LEHED[n] && (tunnid.length || n === "margid" || KAARDID.includes(n))) LEHED[n](); }
+function avaLeht(n) { const d = $("L-" + n); if (d.open) return; if (n === "kohad") { jagu = null; ylaosa(); } d.showModal(); d.scrollTop = 0; virn.push(d); history.pushState({ leht: n, sygavus: virn.length }, ""); if (KAARDID.includes(n)) kaardiKoht = votm(koht); if (n === "paev") tabelKoht = ""; if (LEHED[n] && (tunnid.length || n === "margid" || KAARDID.includes(n))) LEHED[n](); }
 function sulgeLeht() { const d = virn.pop(); if (!d) return; d.close(); if (history.state?.leht) history.back(); }
 addEventListener("popstate", e => { while (virn.length > (e.state?.sygavus || 0)) virn.pop().close(); });
 for (const d of document.querySelectorAll("dialog.leht")) d.addEventListener("cancel", e => { if (e.target === d) { e.preventDefault(); sulgeLeht(); } });
@@ -248,7 +268,7 @@ aemetAeg();
 function teade(t) { $("teade").hidden = !t; $("teade").textContent = t || ""; }
 
 async function ava(k, vaheta = true) {
-  const nr1 = ++jrk; koht = k; malu.p("koht", k); teade("");
+  const nr1 = ++jrk; koht = k; if (vaheta) jagu = null; malu.p("koht", k); teade("");
   if (vaheta) { tunnid = []; valitud = null; }
   const stK = "stat7." + votm(k), prK = "prog19"; stat = malu.v(stK, null);
   const vana = malu.v(prK, null); toores = vana && vana.k === votm(k) ? vana.r : null; if (toores) { laetud = vana.aeg; tunnid = koondprognoos(toores, stat); }
@@ -316,6 +336,7 @@ function salvestaLemmikud() { malu.p("lemmikud", lemmikud); if (typeof synki ===
 let kustutatav = null, hoidja, kaob, hoitud = false, hoiuKoht = null;
 function naitaKustuta(v) { clearTimeout(kaob); kustutatav = v; ylaosa(); if (v) { kaob = setTimeout(() => naitaKustuta(null), 8000); document.querySelector(".kustuta")?.scrollIntoView({ block: "nearest", inline: "nearest" }); } }
 const lopetaHoidmine = () => { clearTimeout(hoidja); hoiuKoht = null; };
+$("lemmikujagu").onclick = e => { const b = e.target.closest("[data-jagu]"); if (b) { jagu = b.dataset.jagu === "1"; naitaKustuta(null); $("lemmikujagu").querySelector("[aria-pressed=true]")?.focus(); } };
 $("lemmikud").onpointerdown = e => {
   hoitud = false; lopetaHoidmine(); const b = e.target.closest("[data-i]"); if (!b || e.button) return;
   const v = votm(lemmikud[b.dataset.i]); hoiuKoht = [e.clientX, e.clientY]; hoidja = setTimeout(() => { hoitud = true; hoiuKoht = null; naitaKustuta(v); }, 1500);
