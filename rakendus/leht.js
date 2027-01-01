@@ -82,9 +82,9 @@ function moodetud() { // lähima AEMETi jaama viimane mõõtmine, kui see on all
 }
 const ilus = s => s.toLowerCase().replace(" - automatica", "").replace(/(^|[\s(-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace("Banus", "Banús").replace("Benahavis", "Benahavís");
 function ylaosa() {
-  $("lemmikud").innerHTML = lemmikud.map((k, i) => `<button data-i="${i}" aria-current="${votm(k) === votm(koht)}">${esc(k.nimi)}</button>`).join("");
+  $("lemmikud").innerHTML = lemmikud.map((k, i) => `<button data-i="${i}" aria-current="${votm(k) === votm(koht)}">${esc(k.nimi)}</button>${kustutatav === votm(k) ? `<button class="kustuta" data-kustuta="${i}" aria-label="Kustuta lemmik ${esc(k.nimi)}">Kustuta</button>` : ""}`).join("");
   const o = tunnid[0], on = lemmikud.some(k => votm(k) === votm(koht));
-  const pea = `<h1 id="koht">${esc(koht.nimi)} <button id="lemmik" aria-pressed="${on}">${on ? "★ Lemmik" : "☆ Lisa lemmikuks"}</button>${on ? ` <button id="muudanime">Muuda nime</button>` : ""}</h1>`;
+  const pea = `<h1 id="koht">${esc(koht.nimi)} ${on ? `<span class="tarn">★ Lemmik</span>` : `<button id="lemmik">☆ Lisa lemmikuks</button>`}${on ? ` <button id="muudanime">Muuda nime</button>` : ""}</h1>`;
   if (!o) { $("praegu").innerHTML = pea + `<p id="olek">Laen prognoosi…</p>`; return; }
   const l = tunnid.filter(x => x.kp === o.kp), s = kokku(l), j = tunnid.slice(0, 24).find(sajab), jv = tunnid.slice(0, 24).find(x => x.osa >= .25);
   $("praegu").innerHTML = pea + `<p class="suur">${nr(o.T)}°</p><p class="lause">${sajab(o) ? lumi(o) ? "Praegu sajab lund või lörtsi" : "Praegu sajab vihma" : "Praegu " + pilv(o.C)}, tundub nagu ${nr(o.TT)}°. Tuul ${nr(o.W)} m/s ${suund(o.D)}, puhanguti ${nr(o.G)}.</p>
@@ -206,8 +206,25 @@ $("gps").onclick = () => {
   teade("Otsin asukohta…");
   navigator.geolocation.getCurrentPosition(p => ava({ nimi: "Minu asukoht", lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), e => teade(e.code === 1 ? "Asukoha kasutamine ei ole lubatud. Luba see seadme või brauseri seadetes või otsi kohta nime järgi." : "Asukohta ei õnnestunud leida. Proovi uuesti või otsi kohta nime järgi."), { timeout: 15000, maximumAge: 300000 });
 };
-$("lemmikud").onclick = e => { const b = e.target.closest("button"); if (b) ava(lemmikud[b.dataset.i]); };
-$("praegu").onclick = e => { if (e.target.closest("#muudanime")) { $("uusnimi").value = koht.nimi; $("nimeaken").showModal(); $("uusnimi").select(); return; } if (!e.target.closest("#lemmik")) return; const i = lemmikud.findIndex(k => votm(k) === votm(koht)); if (i >= 0) lemmikud.splice(i, 1); else lemmikud.push(koht); malu.p("lemmikud", lemmikud); ylaosa(); };
+// Lemmiku kustutamine: telefonis hoia nuppu 1,5 sekundit all, arvutis parem klahv. Siis ilmub punane nupp, mis kaob mujale vajutades või 8 sekundi pärast.
+let kustutatav = null, hoidja, kaob, hoitud = false, hoiuKoht = null;
+function naitaKustuta(v) { clearTimeout(kaob); kustutatav = v; ylaosa(); if (v) { kaob = setTimeout(() => naitaKustuta(null), 8000); document.querySelector(".kustuta")?.scrollIntoView({ block: "nearest", inline: "nearest" }); } }
+const lopetaHoidmine = () => { clearTimeout(hoidja); hoiuKoht = null; };
+$("lemmikud").onpointerdown = e => {
+  hoitud = false; lopetaHoidmine(); const b = e.target.closest("[data-i]"); if (!b || e.button) return;
+  const v = votm(lemmikud[b.dataset.i]); hoiuKoht = [e.clientX, e.clientY]; hoidja = setTimeout(() => { hoitud = true; hoiuKoht = null; naitaKustuta(v); }, 1500);
+};
+$("lemmikud").onpointermove = e => { if (hoiuKoht && Math.hypot(e.clientX - hoiuKoht[0], e.clientY - hoiuKoht[1]) > 12) lopetaHoidmine(); }; // lemmikute kerimine ei ole hoidmine
+for (const s of ["pointerup", "pointercancel", "pointerleave"]) $("lemmikud").addEventListener(s, lopetaHoidmine);
+$("lemmikud").oncontextmenu = e => { const b = e.target.closest("[data-i]"); if (!b) return; e.preventDefault(); if (e.pointerType !== "touch") naitaKustuta(votm(lemmikud[b.dataset.i])); };
+document.addEventListener("pointerdown", e => { if (kustutatav && !e.target.closest("#lemmikud")) naitaKustuta(null); });
+document.addEventListener("keydown", e => { if (kustutatav && e.key === "Escape") naitaKustuta(null); });
+$("lemmikud").onclick = e => {
+  if (hoitud) { hoitud = false; return; } // sõrme tõstmine pärast hoidmist ei ava ega kustuta midagi
+  const d = e.target.closest("[data-kustuta]"), b = e.target.closest("[data-i]");
+  if (d) { lemmikud.splice(d.dataset.kustuta, 1); malu.p("lemmikud", lemmikud); naitaKustuta(null); } else if (b) { const k = lemmikud[b.dataset.i]; if (kustutatav) naitaKustuta(null); ava(k); }
+};
+$("praegu").onclick = e => { if (e.target.closest("#muudanime")) { $("uusnimi").value = koht.nimi; $("nimeaken").showModal(); $("uusnimi").select(); return; } if (!e.target.closest("#lemmik")) return; if (!lemmikud.some(k => votm(k) === votm(koht))) lemmikud.push(koht); malu.p("lemmikud", lemmikud); ylaosa(); }; // siit saab ainult lisada
 $("nimeaken").onclose = () => { // nimi jääb ainult sellesse seadmesse
   const n = $("uusnimi").value.trim().slice(0, 30), k = lemmikud.find(x => votm(x) === votm(koht)); if ($("nimeaken").returnValue !== "salvesta" || !n || !k) return;
   k.nimi = n; koht = { ...koht, nimi: n }; malu.p("lemmikud", lemmikud); malu.p("koht", koht); ylaosa();

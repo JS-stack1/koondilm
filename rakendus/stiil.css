@@ -28,7 +28,7 @@ header button{background:#0b3a6b;color:#fff}
 #praegu{padding:8px 0 120px;text-shadow:0 1px 10px #0005}
 #praegu h1{font-size:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #praegu .suur{font-size:84px;font-weight:300;line-height:1.05;letter-spacing:-3px}
-#praegu .lause{font-size:19px;max-width:46ch}#praegu #lemmik,#praegu #muudanime{font-size:15px;font-weight:500}
+#praegu .lause{font-size:19px;max-width:46ch}#praegu #lemmik,#praegu #muudanime,#praegu .tarn{font-size:15px;font-weight:500}
 #praegu .vaike{font-size:15px}
 /* päevad */
 main{padding-bottom:40px}
@@ -108,3 +108,6 @@ footer{margin-top:28px;font-size:14px;color:var(--vaikne)}
 #nimeaken::backdrop{background:#0008}
 #nimeaken form{display:grid;gap:12px}
 #uusnimi{min-height:44px;padding:0 12px;border:1px solid var(--vaikne);border-radius:10px;background:var(--bg);font-size:16px;width:100%}
+#praegu .tarn{display:inline-block;margin:0 8px}
+#lemmikud button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#lemmikud .kustuta{background:#c8202a;color:#fff;font-weight:600}
