@@ -12,11 +12,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikoon-180.png">
 <link rel="icon" href="ikoon-192.png">
-<link rel="stylesheet" href="stiil.css?v=27">
+<link rel="stylesheet" href="stiil.css?v=28">
 </head>
 <body>
+<div class="kohariba"><h1 class="sisu"><button class="kohanupp" data-leht="kohad">Koondilm</button></h1></div>
 <header class="sisu">
-  <h1><button id="kohanupp" class="kohanupp" data-leht="kohad">Koondilm</button></h1>
   <div id="info" role="status"></div>
   <div id="praegu" aria-live="polite"><p id="olek">Laen…</p></div>
 </header>
@@ -35,14 +35,13 @@
   <nav class="sisu lingid" aria-label="Lisainfo">
     <button data-leht="vihm">Vihmaradar ja prognoos kaardil</button>
     <button data-leht="aike">Äike ja välk kaardil</button>
-    <button data-leht="paev">Päeva tabel ja graafik</button>
+    <button data-leht="paev">Päeva tabel</button>
     <button data-leht="allikad">Allikate võrdlus</button>
     <button data-leht="selgitus">Täpsus ja selgitused</button>
     <button data-leht="margid">Märkide seletus</button>
-    <button data-leht="synk">Lemmikud telefonis ja arvutis</button>
-    <button data-leht="andmed">Andmete allikad</button>
+    <button data-leht="synk">Seadmete sünkroonimine</button>
   </nav>
-  <footer class="sisu">Prognoosid: Open-Meteo.com. Mõõtmised: Meteostat, © AEMET, Keskkonnaagentuur. Hoiatused: EUMETNET – MeteoAlarm. Satelliit: EUMETSAT.</footer>
+  <footer class="sisu">Prognoosid: Open-Meteo.com. Mõõtmised: Meteostat, © AEMET, Keskkonnaagentuur. Hoiatused: EUMETNET – MeteoAlarm. Satelliit: EUMETSAT. <button data-leht="andmed">Andmete allikad ja litsentsid</button></footer>
 </main>
 <dialog class="leht" id="L-kohad" aria-labelledby="P-kohad"><header><h2 id="P-kohad">Kohad</h2><button data-kinni>Valmis</button></header><div class="sisu">
   <form id="otsing" role="search"><input id="otsi" type="search" autocomplete="off" placeholder="Otsi linna või golfiväljakut" aria-label="Otsi kohta"><button type="button" id="gps">Minu asukoht</button></form>
@@ -50,13 +49,13 @@
   <h3>Lemmikud</h3><nav id="lemmikud" aria-label="Lemmikud"></nav>
   <div id="kohatood"></div>
   <p class="selgitus">Lemmiku kustutamiseks hoia selle nuppu paar sekundit all. Arvutis vajuta sellele hiire parema klahviga.</p></div></dialog>
-<dialog class="leht" id="L-vihm" aria-labelledby="P-vihm"><header><h2 id="P-vihm">Vihmaradar</h2><button data-kinni>Valmis</button></header><div class="sisu" id="vihm"></div></dialog>
-<dialog class="leht" id="L-aike" aria-labelledby="P-aike"><header><h2 id="P-aike">Äike ja välk</h2><button data-kinni>Valmis</button></header><div class="sisu" id="aike"></div></dialog>
-<dialog class="leht" id="L-paev" aria-labelledby="P-paev"><header><h2 id="P-paev">Päeva tabel ja graafik</h2><button data-kinni>Valmis</button></header><div class="sisu"><div class="valik paevavalik"></div><div id="paev"></div></div></dialog>
-<dialog class="leht" id="L-allikad" aria-labelledby="P-allikad"><header><h2 id="P-allikad">Allikate võrdlus</h2><button data-kinni>Valmis</button></header><div class="sisu"><div class="valik paevavalik"></div><div id="allikad"></div></div></dialog>
-<dialog class="leht" id="L-selgitus" aria-labelledby="P-selgitus"><header><h2 id="P-selgitus">Täpsus ja selgitused</h2><button data-kinni>Valmis</button></header><div class="sisu" id="selgitus"></div></dialog>
+<dialog class="leht" id="L-vihm" aria-labelledby="P-vihm"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-vihm">Vihmaradar</h2></div><button data-kinni>Valmis</button></header><div class="sisu" id="vihm"></div></dialog>
+<dialog class="leht" id="L-aike" aria-labelledby="P-aike"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-aike">Äike ja välk</h2></div><button data-kinni>Valmis</button></header><div class="sisu" id="aike"></div></dialog>
+<dialog class="leht" id="L-paev" aria-labelledby="P-paev"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-paev">Päeva tabel</h2></div><button data-kinni>Valmis</button></header><div class="sisu"><div class="valik paevavalik"></div><div id="paev"></div></div></dialog>
+<dialog class="leht" id="L-allikad" aria-labelledby="P-allikad"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-allikad">Allikate võrdlus</h2></div><button data-kinni>Valmis</button></header><div class="sisu"><div class="valik paevavalik"></div><div id="allikad"></div></div></dialog>
+<dialog class="leht" id="L-selgitus" aria-labelledby="P-selgitus"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-selgitus">Täpsus ja selgitused</h2></div><button data-kinni>Valmis</button></header><div class="sisu" id="selgitus"></div></dialog>
 <dialog class="leht" id="L-margid" aria-labelledby="P-margid"><header><h2 id="P-margid">Märkide seletus</h2><button data-kinni>Valmis</button></header><div class="sisu" id="margid"></div></dialog>
-<dialog class="leht" id="L-synk" aria-labelledby="P-synk"><header><h2 id="P-synk">Lemmikud telefonis ja arvutis</h2><button data-kinni>Valmis</button></header><div class="sisu" id="synksisu"></div></dialog>
+<dialog class="leht" id="L-synk" aria-labelledby="P-synk"><header><h2 id="P-synk">Seadmete sünkroonimine</h2><button data-kinni>Valmis</button></header><div class="sisu" id="synksisu"></div></dialog>
 <dialog class="leht" id="L-andmed" aria-labelledby="P-andmed"><header><h2 id="P-andmed">Andmete allikad</h2><button data-kinni>Valmis</button></header><div class="sisu" id="jalus">
     <p>Prognoosid: <a href="https://open-meteo.com/">Open-Meteo.com</a> (ECMWF, DWD, Météo-France, NOAA, Met Office, Kanada ilmateenistus).</p>
     <p>Mõõtmised: <a href="https://meteostat.net/">Meteostat</a>. Eesti mõõtmised: <a href="https://www.ilmateenistus.ee/">Keskkonnaagentuur</a>. Lõuna-Hispaania mõõtmised: © <a href="https://www.aemet.es/">AEMET</a><span id="aemetaeg"></span> ja Junta de Andalucía (RIA). Koondprognoos on arvutatud muu hulgas AEMETi andmetest, AEMET ei ole selle lehega seotud. Open-Meteo ja Meteostat: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; koondprognoos on nendest arvutatud.</p>
@@ -71,14 +70,14 @@
     <div><button value="salvesta">Salvesta</button> <button value="" formnovalidate>Loobu</button></div>
   </form>
 </dialog>
-<script src="jaamad.js?v=27"></script>
-<script src="aemet.js?v=27"></script>
-<script src="arvutus.js?v=27"></script>
-<script src="leht.js?v=27"></script>
-<script src="kaart.js?v=27"></script>
-<script src="aike.js?v=27"></script>
-<script src="vihm.js?v=27"></script>
-<script src="hoiatused.js?v=27"></script>
-<script src="synk.js?v=27"></script>
+<script src="jaamad.js?v=28"></script>
+<script src="aemet.js?v=28"></script>
+<script src="arvutus.js?v=28"></script>
+<script src="leht.js?v=28"></script>
+<script src="kaart.js?v=28"></script>
+<script src="aike.js?v=28"></script>
+<script src="vihm.js?v=28"></script>
+<script src="hoiatused.js?v=28"></script>
+<script src="synk.js?v=28"></script>
 </body>
 </html>

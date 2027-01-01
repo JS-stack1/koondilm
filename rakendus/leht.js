@@ -48,17 +48,6 @@ function skaala(liik, vaartused) {
     return ` style="background:color-mix(in srgb,var(--v-${toon}) ${Math.round(osa * 100)}%,transparent)"`;
   };
 }
-function muutused(l) { // suurim muutus kolme tunni jooksul ja päeva tipud
-  if (l.length < 6) return "";
-  const suurim = (k, m) => { let q = null; for (let i = 0; i + 3 < l.length; i++) { const d = (l[i + 3][k] - l[i][k]) * m; if (!q || d > q.d) q = { d, a: l[i].tund, b: l[i + 3].tund }; } return q; };
-  const tipp = (k, m) => l.reduce((x, o) => (o[k] ?? -1e9 * m) * m > (x[k] ?? -1e9 * m) * m ? o : x), r = [];
-  const lisa = (k, m, lave, nimi, yh) => { const q = suurim(k, m); if (q && q.d >= lave) r.push(`<li><b>${nimi}</b> kell ${q.a}–${q.b}: ${m > 0 ? "+" : "−"}${nr(q.d)}${yh}</li>`); };
-  lisa("T", 1, 2, "Soojeneb kõige kiiremini", "°"); lisa("T", -1, 2, "Jahtub kõige kiiremini", "°"); lisa("W", 1, 1.5, "Tuul tugevneb", " m/s"); lisa("W", -1, 1.5, "Tuul nõrgeneb", " m/s");
-  const s = tipp("T", 1), j = tipp("T", -1), g = tipp("G", 1);
-  r.push(`<li><b>Tipud:</b> soojim kell ${s.tund} (${nr(s.T)}°), jahedaim kell ${j.tund} (${nr(j.T)}°), tugevaim puhang kell ${g.tund} (${nr(g.G)} m/s)</li>`);
-  return `<ul class="muutused">${r.join("")}</ul>`;
-}
-const LEGEND = `<p class="legend"><span><i class="lT"></i>jahe – soe</span><span><i class="lW"></i>nõrk – tugev tuul</span><span><i class="lP"></i>sademed</span></p>`;
 function vahemikud(l) { const v = []; for (const o of l) { const e = v.at(-1); if (e && e[1] === o.tund) e[1] = o.tund + 1; else v.push([o.tund, o.tund + 1]); } return v.map(x => `${x[0]}–${x[1]}`).join(", "); }
 
 // Värsked mõõtmised otse Cloudflare'i kogujast, et leht ei sõltuks GitHubi ajakavast. Kui see ei vasta, jäävad aemet.js andmed.
@@ -103,7 +92,7 @@ addEventListener("touchend", () => { if (tomme?.[2] > TOMME) naitaInfo(true); to
 $("praegu").onclick = e => { if (e.target.closest("#infonupp")) $("info").classList.contains("lahti") ? peidaInfo() : naitaInfo(false); };
 const suur = s => s.replace(/^./, c => c.toUpperCase());
 function ylaosa() {
-  $("kohanupp").textContent = koht.nimi;
+  document.querySelectorAll(".kohanupp").forEach(b => { b.innerHTML = `<span>${esc(koht.nimi)}</span>`; b.setAttribute("aria-label", `${koht.nimi}. Vaheta kohta`); });
   $("lemmikud").innerHTML = lemmikud.map((k, i) => `<button data-i="${i}" aria-current="${votm(k) === votm(koht)}">${esc(k.nimi)}</button>${kustutatav === votm(k) ? `<button class="kustuta" data-kustuta="${i}" aria-label="Kustuta lemmik ${esc(k.nimi)}">Kustuta</button>` : ""}`).join("") || "<p>Lemmikuid veel ei ole.</p>";
   const o = praegune(), on = lemmikud.some(k => votm(k) === votm(koht));
   $("kohatood").innerHTML = `<h3>Avatud koht: ${esc(koht.nimi)}</h3><p>${on ? `★ Lemmik <button id="muudanime">Muuda nime</button>` : `<button id="lemmik">☆ Lisa lemmikuks</button>`}</p>`;
@@ -145,7 +134,7 @@ function valiPaev(kp, keri) {
   valitud = kp; $("paevad").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kp === kp));
   const b = $("paevad").querySelector(`[data-kp="${kp}"]`), p = $("paevad"); if (b && (b.offsetLeft < p.scrollLeft || b.offsetLeft + b.offsetWidth > p.scrollLeft + p.clientWidth)) p.scrollLeft = b.offsetLeft - p.clientWidth / 2 + b.offsetWidth / 2;
   const l = tunnid.filter(o => o.kp === kp), s = kokku(l), yld = paevaKpd().indexOf(kp) > 6;
-  $("kokku").textContent = `${paevaNimi(kp, 1)}, ${lkp(kp)}: ${nr(s.min)}…${nr(s.max)}°, ${pilv(s.C)}, ${sajuTekst(s)}. ${s.ai.length ? `Äike on võimalik kell ${vahemikud(s.ai)}. ` : ""}${s.udu.length ? "Oodata on udu. " : s.uduv.length >= 2 ? "Kohati võib olla udu. " : ""}Puhanguti kuni ${nr(s.G)} m/s. ${yld ? "Nii kaugel on näha ainult üldine suund." : `Usaldusväärsus ${KINDLUS[s.k]}.`}`;
+  $("kokku").textContent = `${paevaNimi(kp, 1)}, ${lkp(kp)}: ${yld ? "nii kaugel on näha ainult üldine suund." : `usaldusväärsus ${KINDLUS[s.k]}.`}`;
   if (keri) keriRiba(kp);
 }
 function paevad() {
@@ -153,44 +142,39 @@ function paevad() {
   $("paevapealkiri").hidden = false;
   e.innerHTML = kpd.map((kp, i) => { const s = S[i], y1 = py(s.max), y2 = Math.max(y1 + 14, py(s.min)), L = s.ai.length ? "äike" : s.mm >= .2 ? s.liik : s.udu.length >= 4 ? "udu" : "";
     return `<button data-kp="${kp}" class="${i > 6 ? "kauge" : ""}" aria-pressed="false" aria-label="${paevaNimi(kp, 1)} ${lkp(kp)}, ${nr(s.min)} kuni ${nr(s.max)} kraadi, ${s.ai.length ? "äike võimalik, " : ""}${sajuTekst(s)}"><span>${i ? ["P", "E", "T", "K", "N", "R", "L"][new Date(kp + "T12:00").getDay()] : "Täna"}</span><b>${+kp.slice(8)}</b>${ik(s.C, L, 1, Math.max(0, ...s.vt.map(o => o.P)))}<span class="vah"><span class="mx" style="top:${y1 - 22}px">${nr(s.max)}°</span><i style="top:${y1}px;height:${y2 - y1}px;background:linear-gradient(${temp2varv(s.max)},${temp2varv(s.min)})"></i><span style="top:${y2 + 2}px">${nr(s.min)}°</span></span><span class="ps">${s.mm >= .2 ? `${nr(s.mm, s.mm < 10 ? 1 : 0)}<i class="${s.liik}" style="height:${Math.max(4, Math.min(40, 9 * Math.sqrt(s.mm)))}px"></i>` : ""}</span><span class="pr">${s.pr >= 5 ? prots(s.pr) + (s.prK ? "" : "*") : ""}</span><small>${nr(s.G)}<br>m/s</small></button>`; }).join("");
-  e.scrollLeft = x; $("tarnike").hidden = false;
-  $("tarnike").textContent = `Ülalt alla: päeva kõrgeim ja madalaim temperatuur, saju hulk (mm), saju tõenäosus ja tugevaim puhang.${e.textContent.includes("*") ? " *\u00a0Kontrollimata protsent, võib olla liiga kõrge." : ""} Kahvatumad päevad näitavad ainult üldist suunda.`;
+  e.scrollLeft = x; $("tarnike").hidden = !e.textContent.includes("*"); $("tarnike").textContent = "* Kontrollimata protsent, võib olla liiga kõrge.";
 }
 
+// Päeva tabel. Lisanäitajad (pilvekihid, niiskus, rõhk jm) laaditakse alles siis, kui tabel avatakse. Need on allikate keskmised, nende täpsust ei kontrollita.
+const LISA = ["cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "sunshine_duration", "relative_humidity_2m", "dew_point_2m", "pressure_msl", "visibility"];
+let lisa = null, lisaTeel = "", tabelKoht = "";
+async function laeLisa() {
+  const k = koht, v = votm(k), m = MUDELID.map(x => x[0]); if (lisaTeel === v || (lisa?.koht === v && Date.now() - lisa.aeg < 30 * 60e3)) return; lisaTeel = v;
+  try {
+    const h = (await (await lae(`https://api.open-meteo.com/v1/forecast?latitude=${k.lat}&longitude=${k.lon}&hourly=${LISA}&models=${m}&forecast_days=15&timezone=auto&timeformat=unixtime`)).json()).hourly;
+    lisa = { koht: v, aeg: Date.now(), ix: new Map(h.time.map((t, i) => [t * 1000, i])), a: Object.fromEntries(LISA.map(n => [n, m.map(x => h[`${n}_${x}`] || [])])) };
+  } catch (e) { console.warn("tabeli lisa", e); lisa = { koht: v, aeg: Date.now() - 29 * 60e3, viga: true }; }
+  if (lisaTeel === v) lisaTeel = ""; if (v === votm(koht) && $("L-paev").open) paev();
+}
 function paev() {
-  const l = tunnid.filter(o => o.kp === valitud), s = kokku(l), i = [...new Set(tunnid.map(o => o.kp))].indexOf(valitud), yld = i > 6;
-  const kesk = l[l.length >> 1], n = kesk.ette, tv = stat?.S.T?.[Math.min(7, n)]?.koond;
-  const vihm = s.vt.length ? `${s.kylm ? "Lund või lörtsi" : "Sadu"} kell ${vahemikud(s.vt)}, kokku umbes ${nr(s.mm, 1)} mm.` : s.voib.length ? `Pigem kuiv, aga osa allikaid näitab sadu kell ${vahemikud(s.voib)}.${s.voib.some(o => o.osa >= .5) ? " Ilm tuleb idast ja siis jääb lubatud vihm siin sageli tulemata." : ""}` : s.pr >= 30 ? "Pigem kuiv, aga võib sadada." : "Kuiv.";
-  const tn = s.pr >= 5 ? ` Sajutõenäosus on suurim kell ${s.prT}: ${prots(s.pr)}${s.prK ? "" : " (kontrollimata, võib olla liiga kõrge)"}.` : "";
-  const vr = k => l.map(o => o[k]), v = { T: skaala("T", vr("T")), TT: skaala("T", vr("TT")), C: skaala("C", vr("C")), P: skaala("P", l.map(o => sajab(o) ? o.P : 0)), W: skaala("W", vr("W")), G: skaala("G", vr("G")) };
-  const osad = [["Öö", 0, 6], ["Hommik", 6, 12], ["Päev", 12, 18], ["Õhtu", 18, 24]].map(([nimi, a, b]) => {
-    const q = l.filter(o => o.tund >= a && o.tund < b); if (!q.length) return ""; const z = kokku(q);
-    return `<div><h3>${nimi}</h3>${ik(z.C, z.ai.length ? "äike" : z.vt.length ? z.liik : "", a >= 6 && a < 18, Math.max(0, ...z.vt.map(o => o.P)))}<b>${nr(z.min) === nr(z.max) ? "" : nr(z.min) + "…"}${nr(z.max)}°</b><span>${z.vt.length ? `${nr(z.mm, 1)} mm` : z.voib.length || z.pr >= 30 ? "võib sadada" : "kuiv"}${z.pr >= 5 ? `, sajutõenäosus ${prots(z.pr)}` : ""}</span><span>tuul ${nr(z.W)} m/s, puhang ${nr(z.G)}</span></div>`;
-  }).join("");
-  $("paev").innerHTML = `<div class="pea"><h2>${paevaNimi(valitud, 1)}, ${lkp(valitud)}: ${nr(s.min) === nr(s.max) ? "" : nr(s.min) + "…"}${nr(s.max)}°</h2><span class="kindlus k${s.k}">Usaldusväärsus ${KINDLUS[s.k]}</span></div>
-  <p>${suur(pilv(s.C))}. ${vihm}${tn}${s.ai.length ? ` Äike on võimalik kell ${vahemikud(s.ai)}.` : ""} Tuul kuni ${nr(s.Wmax)} m/s ${suund(s.D)}, puhanguti ${nr(s.G)} m/s.${s.U >= 1 ? ` UV-indeks kuni ${nr(s.U)}.` : ""}</p>
-  <p class="selgitus">${yld ? `Nii kaugele ette ulatub ${kesk.arv} allikat 6-st ja täpsust ei ole kontrollitud. Vaata ainult üldist suunda.` : tv ? `Nii kaugele ette tehtud koondprognoos on 8 tunnil 10-st eksinud temperatuuriga kuni ${nr(tv.p80, 1)}°. Praegu on allikaid ${kesk.arv}.` : stat ? "Selle koha lähedal ei ole piisavalt mõõtmisi, seega on hinnang ainult allikate üksmeele järgi." : "Arvutan allikate täpsust…"}</p>
-  <div class="osad">${osad}</div>
-  ${yld ? "" : `<h3>Temperatuur tunni kaupa</h3><p class="selgitus">Joon on koondprognoos, sinine ala näitab tõenäolist kõikumist, hallid jooned on üksikud allikad.</p><svg id="graafik" role="img" aria-label="Temperatuuri graafik; samad arvud on allolevas tabelis"></svg>
-  <h3>Tunnid</h3>${muutused(l)}${LEGEND}<p class="selgitus">Protsent on tõenäosus, et selle tunni jooksul sajab vähemalt 0,1 mm. ${s.prK ? "See on parandatud varasemate mõõtmiste järgi." : "Selle päeva protsente ei ole mõõtmistega kontrollitud ja need võivad olla liiga kõrged."} „Tundub“ arvestab niiskust ja tuult, aga päikest alles siis, kui see on väga tugev. Talvel näitab see sisuliselt tunnet varjus, päikese käes on soojem.</p>
-  <table class="tunnid"><thead><tr><th>Kell</th><th>Ilm</th><th>Temp.</th><th class="lai">Tundub</th><th class="lai">Pilvi</th><th>Sademed</th><th>Tuul, m/s</th><th>Puhang</th><th class="lai">Usaldusväärsus</th></tr></thead><tbody>${l.map((o, i) => `<tr class="${o === praegune() ? "praegune" : ""}"><td>${String(o.tund).padStart(2, "0")}</td><td>${ik(o.C, mark(o), o.paev, o.P)}</td><td${v.T(o.T)}><b>${nr(o.T)}°</b>${i && Math.abs(o.T - l[i - 1].T) >= 1.5 ? `<span class="hype" title="suur muutus tunniga">${o.T > l[i - 1].T ? "▲" : "▼"}</span>` : ""}</td><td class="lai"${v.TT(o.TT)}>${nr(o.TT)}°</td><td class="lai"${v.C(o.C)}>${nr(o.C)}%</td><td${v.P(sajab(o) ? Math.max(.1, o.P) : null)}>${sajab(o) ? `<span class="vihm">${nr(Math.max(.1, o.P), 1)} mm</span> <small>${prots(o.pr)}</small>` : `<small>${prots(o.pr)}</small>`}</td><td${v.W(o.W)}>${nool(o.D)} ${nr(o.W)}</td><td${v.G(o.G)}>${o.G == null ? "–" : nr(o.G)}</td><td class="lai"><span class="kindlus k${o.k}">${KINDLUS[o.k]}</span></td></tr>`).join("")}</tbody></table>`}`;
-  graafik(l);
-}
-
-function graafik(l) {
-  const g = $("graafik"); if (!g || l.length < 2) { if (g) g.remove(); return; }
-  const w = g.clientWidth || 600, h = 230, x = i => 34 + i * (w - 46) / (l.length - 1), koik = l.flatMap(o => [o.T - o.eT, o.T + o.eT, ...o.allikad.T.filter(v => v != null)]);
-  const a = Math.floor(Math.min(...koik) / 5) * 5, b = Math.ceil(Math.max(...koik) / 5) * 5, y = v => 10 + (b - v) * (h - 40) / (b - a), tee = f => l.map((o, i) => { const v = f(o); return v == null ? "" : `${x(i).toFixed(1)} ${y(v).toFixed(1)}`; }).filter(Boolean).join("L");
-  let s = ""; for (let v = a; v <= b; v += 5) s += `<path d="M34 ${y(v)}H${w}" stroke="var(--joon)"/><text x="0" y="${y(v) + 4}">${v}°</text>`;
-  const samm = Math.ceil(l.length / (w < 500 ? 6 : 12)); l.forEach((o, i) => { if (i % samm === 0) s += `<text x="${x(i)}" y="${h - 4}" text-anchor="middle">${o.tund}</text>`; });
-  s += `<path d="M${tee(o => o.T + o.eT)}L${l.map((o, i) => `${x(i)} ${y(o.T - o.eT)}`).reverse().join("L")}z" fill="var(--riba)" opacity=".6"/>`;
-  MUDELID.forEach((m, j) => { const d = tee(o => o.allikad.T[j]); if (d) s += `<path d="M${d}" fill="none" stroke="var(--vaikne)" opacity=".55"/>`; });
-  g.innerHTML = s + `<path d="M${tee(o => o.T)}" fill="none" stroke="var(--sinine)" stroke-width="3" stroke-linejoin="round"/><g id="osuti"></g>`;
-  g.onpointermove = g.onpointerdown = e => {
-    const i = Math.max(0, Math.min(l.length - 1, Math.round((e.clientX - g.getBoundingClientRect().left - 34) / ((w - 46) / (l.length - 1))))), o = l[i], X = x(i), v = X > w - 150;
-    $("osuti").innerHTML = `<path d="M${X} 10V${h - 26}" stroke="var(--ink)"/><circle cx="${X}" cy="${y(o.T)}" r="5" fill="var(--sinine)" stroke="var(--bg)" stroke-width="2"/><rect x="${v ? X - 146 : X + 8}" y="8" width="138" height="26" rx="6" fill="var(--ink)"/><text x="${v ? X - 138 : X + 16}" y="26" style="fill:var(--bg)">kell ${o.tund}: ${nr(o.T, 1)}° ±${nr(o.eT, 1)}</text>`;
-  };
-  g.onpointerleave = () => { $("osuti").innerHTML = ""; };
+  const l = tunnid.filter(o => o.kp === valitud), L = lisa?.koht === votm(koht) && lisa.a ? lisa : null, kast = $("paev").querySelector(".suurtabel"), sama = tabelKoht === votm(koht) + valitud, x = kast?.scrollLeft || 0, yy = kast?.scrollTop || 0, n = praegune();
+  const li = (nimi, o) => { const i = L?.ix.get(o.t); return i == null ? null : koonda(L.a[nimi].map(a => a[i] ?? null), nimi.startsWith("cloud") ? kaalud(stat, "C", o.ette) : MUDELID.map(() => 1)); };
+  const cape = o => { const i = toores.hourly.time.indexOf(o.t / 1000); return koonda(MUDELID.map(m => toores.hourly["cape_" + m[0]]?.[i] ?? null), MUDELID.map(() => 1)); };
+  const R = l.map(o => ({ o, m: li(LISA[0], o), k: li(LISA[1], o), h: li(LISA[2], o), s: li(LISA[3], o), n: li(LISA[4], o), kp: li(LISA[5], o), r: li(LISA[6], o), v: li(LISA[7], o), c: cape(o), P: sajab(o) ? Math.max(.1, o.P) : null }));
+  const vr = k => l.map(o => o[k]), T = skaala("T", [...vr("T"), ...vr("TT")]), W = skaala("W", vr("W")), G = skaala("G", vr("G")), P = skaala("P", R.map(q => q.P || 0)), C = skaala("C", []), a = (v, d = 0, y = "") => v == null ? "–" : nr(v, d) + y;
+  const V = [["Kell", q => `<th scope="row">${String(q.o.tund).padStart(2, "0")}</th>`], ["Ilm", q => `<td>${ik(q.o.C, mark(q.o), q.o.paev, q.o.P)}</td>`],
+    ["Temp.<br>°C", q => `<td${T(q.o.T)}><b>${nr(q.o.T)}°</b></td>`], ["Tundub<br>°C", q => `<td${T(q.o.TT)}>${a(q.o.TT, 0, "°")}</td>`],
+    ["Sadu<br>mm", q => `<td${P(q.P)}>${q.P ? `<b>${nr(q.P, 1)}</b>` : "·"}</td>`], ["Saju<br>tõenäosus", q => `<td>${prots(q.o.pr)}${q.o.pr >= 5 && !q.o.prK ? "*" : ""}</td>`],
+    ["Tuul<br>m/s", q => `<td${W(q.o.W)}>${nool(q.o.D)} ${nr(q.o.W)}</td>`], ["Puhang<br>m/s", q => `<td${G(q.o.G)}>${a(q.o.G)}</td>`],
+    ["Päikest<br>min", q => `<td>${!q.o.paev && !q.s ? "" : a(q.s == null ? null : q.s / 60)}</td>`], ["UV", q => `<td>${q.o.U >= .5 ? nr(q.o.U) : q.o.paev ? "0" : ""}</td>`],
+    ["Pilvi<br>kokku %", q => `<td${C(q.o.C)}>${a(q.o.C)}</td>`], ["Madalad<br>pilved %", q => `<td${C(q.m)}>${a(q.m)}</td>`], ["Keskmised<br>pilved %", q => `<td${C(q.k)}>${a(q.k)}</td>`], ["Kõrged<br>pilved %", q => `<td${C(q.h)}>${a(q.h)}</td>`],
+    ["Niiskus<br>%", q => `<td>${a(q.n)}</td>`], ["Kaste-<br>punkt °C", q => `<td>${a(q.kp, 0, "°")}</td>`], ["Õhurõhk<br>hPa", q => `<td>${a(q.r)}</td>`], ["Nähtavus<br>km", q => `<td>${q.v == null ? "–" : q.v >= 2e4 ? "üle 20" : nr(q.v / 1000, q.v < 1e4 ? 1 : 0)}</td>`],
+    ["CAPE**<br>J/kg", q => `<td>${a(q.c)}</td>`], ["Usaldus-<br>väärsus", q => `<td><span class="kindlus k${q.o.k}">${KINDLUS[q.o.k]}</span></td>`]];
+  $("paev").innerHTML = `${lisa?.koht === votm(koht) && lisa.viga ? `<p role="status">Osa näitajaid ei saanud laadida.</p>` : ""}<div class="suurtabel" tabindex="0" role="region" aria-label="Päeva tabel, keritav"><table class="tunnid"><thead><tr>${V.map(c => `<th scope="col">${c[0]}</th>`).join("")}</tr></thead><tbody>${R.map(q => `<tr class="${q.o === n ? "praegune" : ""}">${V.map(c => c[1](q)).join("")}</tr>`).join("")}</tbody></table></div>
+  <div class="selgitus tabelimark">${l.some(o => o.pr >= 5 && !o.prK) ? "<p>* Kontrollimata protsent, võib olla liiga kõrge.</p>" : ""}<p>** CAPE näitab, kui palju on õhus äikese jaoks energiat. Alla 1000 on nõrk, 1000–2500 mõõdukas, 2500–4000 tugev ja üle 4000 väga tugev. Suur arv üksi äikest veel ei tähenda.</p>
+  <p>Madalad pilved varjavad päikese rohkem, õhukesed kõrged pilved lasevad suurema osa valgusest läbi. „Päikest“ on päikesepaiste minutid selles tunnis. Värvid võrdlevad sama päeva tunde omavahel.</p></div>`;
+  const u = $("paev").querySelector(".suurtabel"); if (sama) { u.scrollLeft = x; u.scrollTop = yy; } else { const r = u.querySelector(".praegune"); if (r) u.scrollTop = Math.max(0, r.offsetTop - u.querySelector("thead").offsetHeight - 2); }
+  tabelKoht = votm(koht) + valitud; laeLisa();
 }
 
 function allikad() {
@@ -214,6 +198,7 @@ function selgitus() {
 }
 function margid() {
   $("margid").innerHTML = `<ul class="margid">${[["äike", "Äike on võimalik. Märk on ainult kuni kolme päeva kohta. Kui märki ei ole, ei tähenda see, et äikest kindlasti ei tule."], ["vihm", "Nõrk vihm: alla 2,5 mm tunnis.", 1], ["vihm", "Mõõdukas vihm: 2,5–7,6 mm tunnis.", 5], ["vihm", "Tugev vihm: üle 7,6 mm tunnis. Päeva märk näitab kõige tugevamat tundi.", 10], ["lörts", "Lörts või segasadu: osa sajust on vihm, osa lumi."], ["lumi", "Lumi"], ["udu", "Udu: vähemalt kaks allikat näitavad udu."]].map(([a, b, c]) => `<li>${ik(90, a, 1, c)}<span>${b}</span></li>`).join("")}</ul>
+  <p><b>Päevad,</b> ülalt alla: kõrgeim ja madalaim temperatuur, saju hulk (mm), saju tõenäosus ja tugevaim puhang. Kahvatumad päevad näitavad ainult üldist suunda.</p>
   <p><b>Tunnid:</b> telefonis on korraga näha kell 8–20. Teisi tunde näed vasakule või paremale kerides. Praegune tund on heledam.</p>
   <p><b>Mõõtmised ja uuendamise aeg</b> ilmuvad, kui tõmbad lehte ülalt alla või vajutad suurele temperatuurile.</p>
   <p><b>Kollane joon</b> on temperatuur. Arv sulgudes selle juures näitab, millisena temperatuur tundub, kui arvestada tuult, õhuniiskust ja päikesekiirgust.</p>
@@ -245,12 +230,15 @@ function joonista() {
 }
 // Lisalehed avanevad allosas olevatest linkidest; telefoni tagasiliigutus sulgeb lehe.
 const LEHED = { paev: () => { paevavalik("L-paev"); paev(); }, allikad: () => { paevavalik("L-allikad"); allikad(); }, selgitus, margid, aike: () => aikeleht(), vihm: () => vihmleht() };
-const avatudLeht = () => document.querySelector("dialog.leht[open]");
-function paevavalik(d) { $(d).querySelector(".paevavalik").innerHTML = paevaKpd().slice(0, d === "L-paev" ? 7 : 15).map(kp => `<button data-paev="${kp}" aria-pressed="${kp === valitud}">${paevaNimi(kp)} ${lkp(kp)}</button>`).join(""); }
-function lehtUuesti() { const d = avatudLeht(), n = d?.id.slice(2); if (n && n !== "aike" && n !== "vihm" && LEHED[n] && tunnid.length) LEHED[n](); }
-function avaLeht(n) { const d = $("L-" + n); if (d.open) return; d.showModal(); d.scrollTop = 0; history.pushState({ leht: n }, ""); if (LEHED[n] && (tunnid.length || n === "margid" || n === "aike" || n === "vihm")) LEHED[n](); }
-function sulgeLeht() { const d = avatudLeht(); if (!d) return; d.close(); if (history.state?.leht) history.back(); }
-addEventListener("popstate", () => { avatudLeht()?.close(); });
+const virn = [], avatudLeht = () => virn.at(-1); let kaardiKoht = ""; // virn: kohavalik võib avaneda teise lehe peal
+function paevavalik(d) { $(d).querySelector(".paevavalik").innerHTML = paevaKpd().map(kp => `<button data-paev="${kp}" aria-pressed="${kp === valitud}">${paevaNimi(kp)} ${lkp(kp)}</button>`).join(""); }
+const KAARDID = ["aike", "vihm"];
+function lehtUuesti() { // uuendab kõik avatud lehed; kaart laaditakse uuesti ainult siis, kui koht vahetus
+  for (const d of virn) { const n = d.id.slice(2); if (!LEHED[n]) continue; if (KAARDID.includes(n)) { if (kaardiKoht !== votm(koht)) { kaardiKoht = votm(koht); LEHED[n](); } } else if (tunnid.length) LEHED[n](); }
+}
+function avaLeht(n) { const d = $("L-" + n); if (d.open) return; d.showModal(); d.scrollTop = 0; virn.push(d); history.pushState({ leht: n, sygavus: virn.length }, ""); if (KAARDID.includes(n)) kaardiKoht = votm(koht); if (n === "paev") tabelKoht = ""; if (LEHED[n] && (tunnid.length || n === "margid" || KAARDID.includes(n))) LEHED[n](); }
+function sulgeLeht() { const d = virn.pop(); if (!d) return; d.close(); if (history.state?.leht) history.back(); }
+addEventListener("popstate", e => { while (virn.length > (e.state?.sygavus || 0)) virn.pop().close(); });
 for (const d of document.querySelectorAll("dialog.leht")) d.addEventListener("cancel", e => { if (e.target === d) { e.preventDefault(); sulgeLeht(); } });
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-leht]"), p = e.target.closest("[data-paev]"); if (a) avaLeht(a.dataset.leht); else if (e.target.closest("[data-kinni]")) sulgeLeht();
@@ -266,7 +254,7 @@ async function ava(k, vaheta = true) {
   const vana = malu.v(prK, null); toores = vana && vana.k === votm(k) ? vana.r : null; if (toores) { laetud = vana.aeg; tunnid = koondprognoos(toores, stat); }
   joonista(); varsked(); try { localStorage.removeItem("ilm.prog"); } catch (e) { } if (typeof laeHoiatused === "function") laeHoiatused(k); if (typeof laeValk === "function") laeValk(k);
   const p1 = prognoos(k).then(r => { if (nr1 !== jrk) return; toores = r; laetud = Date.now(); malu.p(prK, { k: votm(k), aeg: laetud, r }); tunnid = koondprognoos(r, stat); joonista(); })
-    .catch(e => { if (nr1 === jrk) { console.error(e); teade(tunnid.length ? "Uut prognoosi ei saanud laadida. Näitan viimast salvestatud prognoosi." : "Prognoosi ei saanud laadida. Kontrolli internetiühendust ja ava koht uuesti."); if (!tunnid.length) $("olek").textContent = ""; } });
+    .catch(e => { if (nr1 === jrk) { console.error(e); teade(tunnid.length ? "Uut prognoosi ei saanud laadida. Näitan viimast salvestatud prognoosi." : "Prognoosi ei saanud laadida. Kontrolli internetiühendust ja ava koht uuesti."); if (!tunnid.length) $("olek").textContent = ""; lehtUuesti(); } });
   if (!stat || Date.now() - stat.aeg > 864e5) valmisTapsus(k).then(v => v || tapsus(k)).then(async s => { if (nr1 !== jrk) return; malu.p(stK, s); stat = s; await p1; if (toores && nr1 === jrk) { tunnid = koondprognoos(toores, s); joonista(); } })
     .catch(e => { if (nr1 === jrk) { console.error(e); teade(stat ? "" : "Allikate täpsust ei saanud praegu arvutada. Prognoos on olemas, aga allikad on võrdse kaaluga. Proovi hiljem uuesti."); } });
   await p1;

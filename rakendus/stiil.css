@@ -12,7 +12,7 @@ button{min-height:44px;cursor:pointer;border:0;border-radius:10px;padding:0 14px
 h1,h2,h3,p{margin:0}
 svg.i{width:100%;max-width:32px;aspect-ratio:1;display:block}
 /* päis */
-body>header{padding-top:max(6px,env(safe-area-inset-top))}
+.kohariba{position:sticky;top:0;z-index:4;background:var(--t1);padding-top:max(4px,env(safe-area-inset-top))}
 .kohanupp{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px;padding:0;text-align:left}
 .kohanupp::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 h1{font-size:20px;line-height:1.2}
@@ -53,6 +53,7 @@ h1{font-size:20px;line-height:1.2}
 .lingid button{display:flex;align-items:center;width:100%;min-height:48px;padding:0;border-radius:0;border-top:1px solid #ffffff38;text-align:left}
 .lingid button::after{content:"›";margin-left:auto;font-size:24px;opacity:.8}
 footer{font-size:13px;padding-top:12px;padding-bottom:max(20px,env(safe-area-inset-bottom));border-top:1px solid #ffffff38}
+.kohanupp{max-width:100%}.kohanupp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}footer button{display:block;width:100%;padding:0;text-align:left;font-size:13px;text-decoration:underline}.kohaga{flex:1}.leht .kohaga .kohanupp{background:none;color:var(--ink);font-weight:700;min-height:34px;max-width:100%}.leht>header .kohaga h2{font-size:14px;font-weight:500;color:var(--vaikne)}
 /* hoiatused */
 #hoiatused{margin-top:10px;display:grid;gap:8px}
 .hoiatus{padding:0 14px;border-radius:12px;background:var(--bg);color:var(--ink);border-left:8px solid #f2c200}
@@ -97,20 +98,15 @@ dialog.leht{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-h
 .k3{color:var(--hea)}.k2{color:var(--kesk)}.k1{color:var(--halb)}
 .k2::before{background:linear-gradient(90deg,currentColor 50%,transparent 50%);box-shadow:inset 0 0 0 2px currentColor}
 .k1::before{background:none;box-shadow:inset 0 0 0 2px currentColor}
-.osad{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
-.osad div{background:var(--pind);border-radius:12px;padding:12px}
-.osad b{font-size:22px;display:block}.osad span{display:block;font-size:15px}
-#graafik{width:100%;height:230px;display:block;margin-top:8px;touch-action:pan-y}
-#graafik text{font-size:13px;fill:var(--vaikne)}
-.tunnid{width:100%;border-collapse:collapse;margin-top:10px}
-.tunnid th{font-size:13px;font-weight:500;color:var(--vaikne);text-align:left;padding:6px 4px;border-bottom:1px solid var(--joon)}
-.tunnid td{padding:4px;border-bottom:1px solid var(--joon);white-space:nowrap;border-left:2px solid var(--bg)}
-.tunnid b{font-size:18px}.tunnid small{color:var(--vaikne);font-size:13px}
-.tunnid .praegune{background:var(--pind)}.tunnid .hype{font-size:12px;margin-left:4px}
-.tunnid .vihm{font-weight:600}
+.suurtabel{overflow:auto;max-height:calc(100dvh - 150px - env(safe-area-inset-top));border:1px solid var(--joon);border-radius:10px;overscroll-behavior:contain}
+.tunnid{border-collapse:separate;border-spacing:0;min-width:100%}
+.tunnid th,.tunnid td{padding:3px 9px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--joon);height:38px}
+.tunnid thead th{position:sticky;top:0;z-index:2;background:var(--bg);font-size:12.5px;font-weight:500;line-height:1.2;color:var(--vaikne)}
+.tunnid tr>:first-child{position:sticky;left:0;z-index:1;background:var(--bg);font-weight:600;border-right:1px solid var(--joon)}.tunnid thead tr>:first-child{z-index:3}
+.tunnid b{font-size:17px}.tunnid svg.i{margin:auto}.tunnid .praegune,.tunnid .praegune>:first-child{background:var(--pind)}
+.tabelimark{margin-top:12px;font-size:14px}.leht #L-paev .sisu,#L-paev .sisu{max-width:1400px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--vaikne)}
 .legend i{display:inline-block;width:54px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--joon)}
-.lT{background:linear-gradient(90deg,var(--v-kylm),transparent,var(--v-soe))}.lW{background:linear-gradient(90deg,transparent,var(--v-tuul))}.lP{background:linear-gradient(90deg,transparent,var(--v-sadu))}
 .scroll{overflow-x:auto}
 .vordlus{border-collapse:collapse;width:100%;font-size:15px}
 .vordlus th,.vordlus td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--joon);white-space:nowrap}
@@ -134,7 +130,6 @@ dialog.leht{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-h
 .nupud,#synkvorm{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 #synkkood{flex:1 1 200px;min-height:44px;padding:0 12px;border:1px solid var(--vaikne);border-radius:10px;background:var(--bg);font-size:16px}
 #synksisu .kood{font:600 24px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.04em;-webkit-user-select:all;user-select:all}
-@media (max-width:700px){.lai{display:none}.tunnid td,.tunnid th{padding-inline:3px}.tunnid b{font-size:17px}}
 @media (min-width:700px){.tv .v svg.i{max-width:34px}.v{font-size:15px}.v small,.v .pr{font-size:13px;letter-spacing:0}.nr button{font-size:76px}.nr p{font-size:18px}.joon text{font-size:15px}.joon .mm,.joon .tt{font-size:13px}}
 @media (min-width:1180px){#riba{border-radius:14px}}
 @media (prefers-reduced-motion:no-preference){#paevad{scroll-behavior:smooth}}

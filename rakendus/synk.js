@@ -75,7 +75,7 @@ async function yhendaSeade(kood) {
   const oma = malu.v("synk", null), ootel = malu.v("synkootel", null), voti = oma || ootel?.voti || uusVoti(); synkTeade = "";
   try {
     const rev = oma ? (await hoidla({ id: (await synkVotmed(oma)).id })).rev : 0, r = await saada("/paar", { kood, voti });
-    if (!r.leitud) { malu.p("synkootel", { voti, kuni: r.kuni, rev, kood }); if (!malu.v("synkootel", null)) throw new Error("see brauser ei luba andmeid salvestada"); lisan = false; ootan(); return; }
+    navigator.storage?.persist?.().catch(() => {}); if (!r.leitud) { malu.p("synkootel", { voti, kuni: r.kuni, rev, kood }); if (!malu.v("synkootel", null)) throw new Error("see brauser ei luba andmeid salvestada"); lisan = false; ootan(); return; }
     if (oma) malu.p("synkkoli", { vana: oma, uus: r.leitud });
     malu.p("synk", r.leitud); malu.p("synkootel", null); lisan = false;
     try { await synkTee(r.leitud, true); } catch (e) { await oota(1500); await synkTee(r.leitud, true); }
@@ -100,7 +100,7 @@ function naitaSynki() {
   $("synksisu").innerHTML = ootel ? `<p role="status"><b>Ootan teist seadet.</b></p><p>Ava Koondilm teises seadmes ja sisesta samas kohas number:</p><p class="kood">${esc(ootel.kood)}</p><p>Number kehtib kella ${new Date(ootel.kuni).toLocaleTimeString("et", { hour: "2-digit", minute: "2-digit" })}-ni.</p><div class="nupud"><button data-s="loobu">Loobu</button></div>`
     : voti ? `${t}<p>Selle seadme lemmikud on teiste seadmetega ühised.${aeg ? ` Viimati sünkroonitud ${new Date(aeg).toLocaleString("et", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}.` : ""}</p>
   ${lisan ? `<p>Vali neljakohaline number ja sisesta see siin. Seejärel sisesta sama number uues seadmes.</p>${numbriVorm}` : ""}<div class="nupud">${lisan ? "" : `<button data-s="lisa">Lisa veel üks seade</button>`}<button data-s="katkesta">Lõpeta selles seadmes</button></div>`
-      : `${t}<p>Et lemmikud oleksid telefonis ja arvutis ühised, vali ise neljakohaline number. Sisesta see siin ja seejärel samas kohas teises seadmes.</p>${numbriVorm}<p>Lehe linki jagades sinu lemmikud kaasa ei lähe.</p>`;
+      : `${t}<p>Et lemmikud oleksid telefonis ja arvutis ühised, vali ise neljakohaline number. Sisesta see siin ja seejärel samas kohas teises seadmes.</p>${numbriVorm}<p>Mõlema seadme lemmikud pannakse kokku, midagi ei lähe kaotsi.</p><p><b>Kui ühendus kaob iga kord, kui brauseri sulged,</b> on brauser seatud lehtede andmeid kustutama. Luba brauseri seadetes sellel lehel andmeid alles hoida: js-stack1.github.io</p>`;
   if ($("synkkood") && pooleli) $("synkkood").value = pooleli; if (fookus) $("synkkood")?.focus();
 }
 $("synksisu").onclick = e => {
