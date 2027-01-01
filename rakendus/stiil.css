@@ -35,7 +35,7 @@ h1{font-size:20px;line-height:1.2}
 .oo{background:#06264d73}.moodas{opacity:.6}.nyyd{background:#ffffff38}.nyyd span:first-child{font-weight:700}
 .noku{display:inline-block;width:1.1em;text-align:center}.v .noku{font-size:16px;font-weight:600}
 .joon{position:absolute;left:0;top:84px;pointer-events:none}
-.joon text{fill:#fff;font-size:14px;font-weight:700;text-anchor:middle}.joon .mm{font-size:11px;fill:#e2f7ff}.joon .uv{font-size:12px;font-weight:600;fill:#ffe7a0}
+.joon text{fill:#fff;paint-order:stroke;stroke:#0b3a70b3;stroke-width:3px;stroke-linejoin:round;font-size:14px;font-weight:700;text-anchor:middle}.joon .mm{font-size:11px;fill:#e2f7ff}.joon .uv{font-size:12px;font-weight:600;fill:#ffe7a0}
 #kokku{padding:10px 0 8px;font-size:15px}
 /* päevariba */
 #paevapealkiri{padding-top:10px;padding-bottom:6px;font-size:17px;border-top:1px solid #ffffff38}
