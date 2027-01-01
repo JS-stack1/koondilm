@@ -108,7 +108,7 @@ function ylaosa() {
   if (!o) { $("praegu").innerHTML = `<p id="olek">Laen prognoosi…</p>`; $("aikeoht").hidden = true; return; }
   const l = tunnid.filter(x => x.t >= o.t).slice(0, 24), j = l.find(sajab), jv = l.find(x => x.osa >= .25), sadu = x => ({ vihm: "vihma", lumi: "lund", "lörts": "lörtsi" })[sajuliik(x)];
   document.body.dataset.ilm = !o.paev ? "oo" : o.C >= 80 || sajab(o) ? "hall" : "selge";
-  $("praegu").innerHTML = `<div class="nr"><button id="infonupp" aria-label="${nr(o.T)}°. Näita mõõtmisi ja uuendamise aega">${nr(o.T)}°</button><p>${sajab(o) ? `Praegu sajab ${sadu(o)}` : suur(pilv(o.C))}, tundub nagu ${nr(o.TT)}°. Tuul ${nr(o.W)}, puhang ${nr(o.G)} m/s.<br>${sajab(o) ? "" : j ? `${suur(sadu(j))} on oodata ${j.kp === o.kp ? "täna" : "homme"} kella ${j.tund} paiku.` : jv ? `Sadu on võimalik kella ${jv.tund} paiku.` : "24 tunni jooksul sadu ei ole näha."}</p></div>`;
+  $("praegu").innerHTML = `<div class="nr"><button id="infonupp" aria-label="${nr(o.T)}°. Näita mõõtmisi ja uuendamise aega">${nr(o.T)}°</button><p>Hetkel ${sajab(o) ? `sajab ${sadu(o)}` : pilv(o.C)}, tundub nagu ${nr(o.TT)}°. Tuul ${nr(o.W)}, puhang ${nr(o.G)} m/s.${sajab(o) ? "" : j ? `<br>${suur(sadu(j))} on oodata ${j.kp === o.kp ? "täna" : "homme"} kella ${j.tund} paiku.` : jv ? `<br>Sadu on võimalik kella ${jv.tund} paiku.` : ""}</p></div>`;
   const ohud = tunnid.filter(x => x.t >= o.t && aikeoht(x)), kp = ohud[0]?.kp, e = $("aikeoht"); e.hidden = !kp;
   if (kp) e.innerHTML = `<button data-leht="aike">${VALGUMARK}<span><b>Äike on võimalik ${paevaNimi(kp, 1).toLowerCase()} kell ${vahemikud(ohud.filter(x => x.kp === kp))}</b>Ava äikeseleht ja kaart.</span></button>`;
 }
