@@ -27,9 +27,9 @@ async function laeTegelik() {
   return { aeg: Date.now(), nyyd, tunde, viga: !m, vana: tunde.map(t => t <= nyyd ? v.get(t) : null), uus: tunde.map(t => t >= nyyd ? u.get(t) : null), mooda: tunde.map(t => t <= nyyd ? mooda.get(t) : null) };
 }
 async function tegelikleht() {
-  if (!$("teggraaf")) $("tegelik").innerHTML = `<div id="tegkokku" role="status">Laen andmeid…</div><div id="teglegend" class="legend" hidden></div><p id="tegnait" aria-live="polite" hidden></p><div id="teggraaf"></div><div id="tegselgitus" class="selgitus"></div>`;
+  if (!$("teggraaf")) $("tegelik").innerHTML = `<p id="tegnait" role="status">Laen andmeid…</p><div id="teggraaf"></div><div id="teglegend" class="legend" hidden></div><div id="tegkokku"></div><div id="tegselgitus" class="selgitus"></div>`;
   if (teg) naitaTegelik(); if (tegTeel || (teg && Date.now() - teg.aeg < 10 * 60e3)) return;
-  tegTeel = laeTegelik().then(x => { teg = x; naitaTegelik(); }).catch(e => { console.error("prognoos ja tegelik", e); $("tegkokku").innerHTML = `<p>${teg ? "Uusi andmeid ei saanud laadida. Näitan varasemaid." : "Andmeid ei saanud laadida. Proovi mõne minuti pärast uuesti."}</p>`; }).finally(() => { tegTeel = null; });
+  tegTeel = laeTegelik().then(x => { teg = x; naitaTegelik(); }).catch(e => { console.error("prognoos ja tegelik", e); $(teg ? "tegkokku" : "tegnait").innerHTML = `${teg ? "Uusi andmeid ei saanud laadida. Näitan varasemaid." : "Andmeid ei saanud laadida. Proovi mõne minuti pärast uuesti."}`; }).finally(() => { tegTeel = null; });
 }
 const tegAeg = t => `${lkp(tegKp.format(t))} kell ${+tegTund.format(t)}`;
 function naitaTegelik() {
@@ -37,10 +37,9 @@ function naitaTegelik() {
   const sadu = paarid("P"), puhang = paarid("G"), sum = j => sadu.reduce((s, x) => s + x[j], 0), algab = k => tunde.find((t, i) => mooda[i]?.[k] != null), e = [["T", "temperatuur", "°"], ["D", "kastepunkt", "°"], ["W", "tuul", " m/s"], ["G", "puhang", " m/s"], ["R", "õhurõhk", " hPa"]].map(([k, n, y]) => [n, viga(k), y]).filter(x => x[1] != null);
   const hilja = Math.max(algab("D") ?? nyyd + 1, algab("R") ?? nyyd + 1); // kogumine algas 2.1.2027, seni on vasak pool osalt tühi
   $("tegkokku").innerHTML = `<p><b>Viimase 3 päeva keskmine viga:</b> ${e.length ? e.map(([n, x, y]) => `${n} ${nr(x, 1)}${y}`).join(", ") : "mõõtmisi on veel liiga vähe"}.${sadu.length ? ` Vihma oodati ${nr(sum(0), 1)} mm, sadas ${nr(sum(1), 1)} mm.` : ""}${puhang.length ? ` Tugevaim puhang: oodati ${nr(Math.max(...puhang.map(x => x[0])))} m/s, mõõdeti ${nr(Math.max(...puhang.map(x => x[1])))} m/s.` : ""}</p>${teg.viga ? `<p class="hviga">Värskeid mõõtmisi ei saanud praegu laadida.</p>` : hilja > tunde[0] + 6 * TUND ? `<p class="selgitus">Kastepunkti ja õhurõhu mõõtmised ${hilja > nyyd ? "alles hakkavad kogunema" : `algavad ${tegAeg(hilja)}, varasemad puuduvad`}.</p>` : ""}`;
-  $("teglegend").hidden = $("tegnait").hidden = false;
+  $("teglegend").hidden = false;
   $("teglegend").innerHTML = `<span><svg width="28" height="8" aria-hidden="true"><path d="M0 4H28" stroke="currentColor" stroke-width="3"/></svg>mõõdetud</span><span><svg width="28" height="8" aria-hidden="true"><path d="M0 4H28" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg>prognoos</span>` + [["T", "temperatuur"], ["D", "kastepunkt"], ["W", "tuul"], ["G", "puhang"], ["R", "õhurõhk"], ["P", "vihm, kahvatu on prognoos"]].map(([k, n]) => `<span><b class="teg${k}"></b>${n}</span>`).join("");
-  $("tegnait").textContent = "Puuduta graafikut või liigu hiirega sellel, et näha täpseid arve.";
-  $("tegselgitus").innerHTML = `<h3>Mis on mis</h3><ul>
+  $("tegselgitus").innerHTML = `<h3>Mis on mis</h3><p>Puuduta graafikut või liigu hiirega sellel: valitud tunni arvud on graafiku kohal.</p><ul>
   <li><b>Joonest „Praegu“ vasakul</b> on viimased 3 päeva. Pidev joon on Estepona jaamas mõõdetud ilm. Katkendjoon on Koondilma enda prognoos (mitte jaama oma), mis põhineb iga tunni kohta 3 päeva varem tehtud arvutustel. Mida lähemal need on, seda täpsem prognoos oli.</li>
   <li><b>Paremal</b> on järgmise 3 päeva prognoos. See võib eksida umbes sama palju kui vasakul, tavaliselt lähematel tundidel vähem.</li>
   <li><b>Kastepunkt</b> on temperatuur, milleni jahtudes hakkab õhust vesi välja tulema. See näitab, kui palju niiskust õhus tegelikult on.</li>
@@ -81,6 +80,7 @@ function joonistaTegelik() {
     i = Math.max(0, Math.min(N, j)); $("tegrist").setAttribute("d", `M${x(i)} 30V568`); const p = i > n0 ? uus[i] : vana[i], m = mooda[i], o = (n, k, d, yh) => p?.[k] == null && m?.[k] == null ? "" : `${n} ${p?.[k] == null ? "–" : nr(p[k], d) + yh}${m?.[k] == null ? "" : ` (mõõdeti ${nr(m[k], d)}${yh})`}`;
     $("tegnait").textContent = `${tegAeg(tunde[i])}. Prognoos: ` + [o("temperatuur", "T", 0, "°"), o("kastepunkt", "D", 0, "°"), o("tuul", "W", 0, " m/s"), o("puhang", "G", 0, " m/s"), o("õhurõhk", "R", 0, " hPa"), o("vihm", "P", 1, " mm")].filter(Boolean).join(", ") + ".";
   };
+  vali(n0);
   const koht2 = e => { const b = svg.getBoundingClientRect(); vali(Math.round(((e.clientX - b.left) / b.width * W - L) / (R - L) * N)); };
   svg.addEventListener("pointermove", koht2); svg.addEventListener("pointerdown", koht2);
   svg.addEventListener("keydown", e => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); vali(i + s); } });
