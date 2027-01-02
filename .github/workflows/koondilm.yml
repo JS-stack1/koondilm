@@ -42,6 +42,7 @@ jobs:
         id: arvuta
         continue-on-error: true
         run: |
+          cp andmed/parandus.json rakendus/ || true # varuks, kui arvutus ebaõnnestub
           node parandus.mjs || echo "HOIATUS: sajutõenäosuse parandus ebaõnnestus"
           node arvuta.mjs
       - name: Otsusta, kas saata teade (kõige rohkem üks ööpäevas)
@@ -56,7 +57,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add andmed
-          git diff --cached --quiet || (git commit -q -m "Uued mõõtmised" && git pull -q --rebase && git push -q)
+          git diff --cached --quiet || (git commit -q -m "Uued mõõtmised" && git pull -q --rebase --autostash && git push -q)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
