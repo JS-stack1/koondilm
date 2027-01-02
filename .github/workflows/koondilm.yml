@@ -30,6 +30,14 @@ jobs:
         env:
           AEMET_KEY: ${{ secrets.AEMET_KEY }}
         run: python3 koguja.py
+      - name: Salvesta AEMETi välguprognoos (ainult võrdluseks, lehel ei kasutata)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          if python3 valk.py --kontroll | tee /dev/stderr | grep -q "uus jooks"; then
+            python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pillow
+            python3 valk.py
+          fi
       - name: Arvuta allikate täpsus
         id: arvuta
         continue-on-error: true
