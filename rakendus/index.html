@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikoon-180.png">
 <link rel="icon" href="ikoon-192.png">
-<link rel="stylesheet" href="stiil.css?v=33">
+<link rel="stylesheet" href="stiil.css?v=34">
 </head>
 <body>
 <div class="kohariba"><h1 class="sisu"><button class="kohanupp" data-leht="kohad">Koondilm</button></h1></div>
@@ -36,6 +36,7 @@
     <button data-leht="vihm">Vihmaradar ja prognoos kaardil</button>
     <button data-leht="aike">Äike ja välk kaardil</button>
     <button data-leht="paev">Päeva tabel</button>
+    <button data-leht="tegelik">Prognoos ja tegelik (Estepona)</button>
     <button data-leht="allikad">Allikate võrdlus</button>
     <button data-leht="selgitus">Täpsus ja selgitused</button>
     <button data-leht="margid">Märkide seletus</button>
@@ -53,6 +54,7 @@
 <dialog class="leht" id="L-aike" aria-labelledby="P-aike"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-aike">Äike ja välk</h2></div><button data-kinni>Valmis</button></header><div class="sisu" id="aike"></div></dialog>
 <dialog class="leht" id="L-paev" aria-labelledby="P-paev"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-paev">Päeva tabel</h2></div><button data-kinni>Valmis</button></header><div class="sisu"><div class="valik paevavalik"></div><div id="paev"></div></div></dialog>
 <dialog class="leht" id="L-allikad" aria-labelledby="P-allikad"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-allikad">Allikate võrdlus</h2></div><button data-kinni>Valmis</button></header><div class="sisu"><div class="valik paevavalik"></div><div id="allikad"></div></div></dialog>
+<dialog class="leht" id="L-tegelik" aria-labelledby="P-tegelik"><header><h2 id="P-tegelik">Estepona: prognoos ja tegelik</h2><button data-kinni>Valmis</button></header><div class="sisu" id="tegelik"></div></dialog>
 <dialog class="leht" id="L-selgitus" aria-labelledby="P-selgitus"><header><div class="kohaga"><button class="kohanupp" data-leht="kohad"></button><h2 id="P-selgitus">Täpsus ja selgitused</h2></div><button data-kinni>Valmis</button></header><div class="sisu" id="selgitus"></div></dialog>
 <dialog class="leht" id="L-margid" aria-labelledby="P-margid"><header><h2 id="P-margid">Märkide seletus</h2><button data-kinni>Valmis</button></header><div class="sisu" id="margid"></div></dialog>
 <dialog class="leht" id="L-synk" aria-labelledby="P-synk"><header><h2 id="P-synk">Seadmete sünkroonimine</h2><button data-kinni>Valmis</button></header><div class="sisu" id="synksisu"></div></dialog>
@@ -70,14 +72,15 @@
     <div><button value="salvesta">Salvesta</button> <button value="" formnovalidate>Loobu</button></div>
   </form>
 </dialog>
-<script src="jaamad.js?v=33"></script>
-<script src="aemet.js?v=33"></script>
-<script src="arvutus.js?v=33"></script>
-<script src="leht.js?v=33"></script>
-<script src="kaart.js?v=33"></script>
-<script src="aike.js?v=33"></script>
-<script src="vihm.js?v=33"></script>
-<script src="hoiatused.js?v=33"></script>
-<script src="synk.js?v=33"></script>
+<script src="jaamad.js?v=34"></script>
+<script src="aemet.js?v=34"></script>
+<script src="arvutus.js?v=34"></script>
+<script src="leht.js?v=34"></script>
+<script src="kaart.js?v=34"></script>
+<script src="aike.js?v=34"></script>
+<script src="vihm.js?v=34"></script>
+<script src="hoiatused.js?v=34"></script>
+<script src="synk.js?v=34"></script>
+<script src="tegelik.js?v=34"></script>
 </body>
 </html>

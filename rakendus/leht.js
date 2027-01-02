@@ -249,14 +249,14 @@ function joonista() {
   lehtUuesti();
 }
 // Lisalehed avanevad allosas olevatest linkidest; telefoni tagasiliigutus sulgeb lehe.
-const LEHED = { paev: () => { paevavalik("L-paev"); paev(); }, allikad: () => { paevavalik("L-allikad"); allikad(); }, selgitus, margid, aike: () => aikeleht(), vihm: () => vihmleht() };
+const LEHED = { paev: () => { paevavalik("L-paev"); paev(); }, allikad: () => { paevavalik("L-allikad"); allikad(); }, selgitus, margid, aike: () => aikeleht(), vihm: () => vihmleht(), tegelik: () => tegelikleht() };
 const virn = [], avatudLeht = () => virn.at(-1); let kaardiKoht = ""; // virn: kohavalik võib avaneda teise lehe peal
 function paevavalik(d) { $(d).querySelector(".paevavalik").innerHTML = paevaKpd().map(kp => `<button data-paev="${kp}" aria-pressed="${kp === valitud}">${paevaNimi(kp)} ${lkp(kp)}</button>`).join(""); }
 const KAARDID = ["aike", "vihm"];
 function lehtUuesti() { // uuendab kõik avatud lehed; kaart laaditakse uuesti ainult siis, kui koht vahetus
   for (const d of virn) { const n = d.id.slice(2); if (!LEHED[n]) continue; if (KAARDID.includes(n)) { if (kaardiKoht !== votm(koht)) { kaardiKoht = votm(koht); LEHED[n](); } } else if (tunnid.length) LEHED[n](); }
 }
-function avaLeht(n) { const d = $("L-" + n); if (d.open) return; if (n === "kohad") { jagu = null; ylaosa(); } d.showModal(); d.scrollTop = 0; virn.push(d); history.pushState({ leht: n, sygavus: virn.length }, ""); if (KAARDID.includes(n)) kaardiKoht = votm(koht); if (n === "paev") tabelKoht = ""; if (LEHED[n] && (tunnid.length || n === "margid" || KAARDID.includes(n))) LEHED[n](); }
+function avaLeht(n) { const d = $("L-" + n); if (d.open) return; if (n === "kohad") { jagu = null; ylaosa(); } d.showModal(); d.scrollTop = 0; virn.push(d); history.pushState({ leht: n, sygavus: virn.length }, ""); if (KAARDID.includes(n)) kaardiKoht = votm(koht); if (n === "paev") tabelKoht = ""; if (LEHED[n] && (tunnid.length || n === "margid" || n === "tegelik" || KAARDID.includes(n))) LEHED[n](); }
 function sulgeLeht() { const d = virn.pop(); if (!d) return; d.close(); if (history.state?.leht) history.back(); }
 addEventListener("popstate", e => { while (virn.length > (e.state?.sygavus || 0)) virn.pop().close(); });
 for (const d of document.querySelectorAll("dialog.leht")) d.addEventListener("cancel", e => { if (e.target === d) { e.preventDefault(); sulgeLeht(); } });
